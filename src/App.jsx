@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
 import { Home, Explore, CategoryPage } from "./pages";
-import { Community, Profile, SmartFit, StyleStudio } from "./newPages";
+import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";
 
 export default function App() {
   const [query, setQuery] = useState("");
@@ -25,7 +25,7 @@ export default function App() {
       <Route path="/category/:category" element={<CategoryPage favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
-      <Route path="/ai" element={<SmartFit onNotify={notify}/>}/>
+      <Route path="/ai" element={<AIStylist onNotify={notify}/>}/>
       <Route path="/community" element={<Community onNotify={notify}/>}/>
       <Route path="/profile" element={<Profile favorites={favorites} onNotify={notify}/>}/>
       <Route path="/lookbooks" element={<Community onNotify={notify}/>}/>
