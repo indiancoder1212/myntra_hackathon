@@ -210,7 +210,17 @@ async def read_cart(user: CurrentUser, db: AsyncSession = Depends(get_db_session
 
 @router.post("/cart/items", status_code=201)
 async def add_cart_item(payload: CartItemIn, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
-    variant = await db.scalar(select(ProductVariant).where(ProductVariant.id == payload.variant_id, ProductVariant.is_active.is_(True)))
+    variant = await db.scalar(
+        select(ProductVariant)
+        .join(Product, Product.id == ProductVariant.product_id)
+        .join(SellerAccount, SellerAccount.id == Product.seller_id)
+        .where(
+            ProductVariant.id == payload.variant_id,
+            ProductVariant.is_active.is_(True),
+            Product.is_active.is_(True),
+            SellerAccount.status == "active",
+        )
+    )
     if variant is None:
         raise HTTPException(404, "Active product variant not found")
     cart = await _active_cart(db, user.id)
