@@ -232,7 +232,7 @@ const creators = [
 const feedTabs = ["For You","Trending","Following","Outfit Ideas","Style Tips","Lookbooks","Challenges"];
 
 export function Community({ onNotify }) {
-  const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get("tab") === "lookbooks" ? "Lookbooks" : "For You");
+  const [activeTab, setActiveTab] = useState(window.location.pathname === "/lookbooks" || new URLSearchParams(window.location.search).get("tab") === "lookbooks" ? "Lookbooks" : "For You");
   const [category, setCategory] = useState("All Posts");
   const [occasion, setOccasion] = useState("All");
   const [likes, setLikes] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-likes") || "[]"); } catch { return []; } });
