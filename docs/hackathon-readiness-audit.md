@@ -101,6 +101,20 @@ Reviewed the account cart, wishlist, authentication client, checkout handoff, St
 - Profile overview includes illustrative sample statistics and collections; account-backed orders, outfits and wishlist are shown in their dedicated sections.
 - The repository has a production build check but no frontend component/integration test runner yet. The existing backend tests cover route contracts and basic validation more than full database-backed business workflows.
 
+## Third functional-integrity pass — Community
+
+### Issues fixed in this pass
+
+1. **Liked posts did not restore after login/reload:** added an authenticated `GET /community/liked` endpoint and hydrate the user's liked post IDs when the Community page loads.
+2. **Saved posts did not restore from the account:** Community now loads saved posts from `GET /community/saved` instead of relying only on browser-local state.
+3. **Follow actions were local-only for account-backed posts:** Community now calls the existing follow/unfollow endpoint for account-backed creator posts and loads the signed-in user's followed profiles.
+4. **Following feed compared display labels instead of account IDs:** the Following tab now filters server-backed posts using creator user IDs.
+5. **Comment count remained stale after adding a comment:** the UI now refreshes the comment list and updates the visible count after a successful comment.
+
+### Dependency audit note
+
+The frontend CI install reported two npm dependency advisories (one moderate and one high). No forced dependency upgrade was applied during this pass because `npm audit fix --force` can introduce breaking major-version changes. The dependency tree should be inspected and upgraded deliberately in a separate change.
+
 ## Remaining audit risks / follow-up
 
 1. Expand behavior tests for authentication, ownership isolation, cart/checkout, outfit lifecycle, community interactions and database constraints.
