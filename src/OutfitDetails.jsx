@@ -18,7 +18,24 @@ const outfitCatalog = {
 export function OutfitDetails({ onNotify, addToBag }) {
   const { outfitId } = useParams();
   const navigate = useNavigate();
-  const data = outfitCatalog[outfitId] || outfitCatalog["post-1"];
+  const publishedLook = (() => {
+    try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").find(look => String(look.id) === String(outfitId)); }
+    catch { return null; }
+  })();
+  const data = outfitCatalog[outfitId] || (publishedLook ? {
+    title: publishedLook.title || publishedLook.name || "Community Outfit",
+    creator: publishedLook.creator || "stylewitharjun",
+    followers: "Creator",
+    image: publishedLook.image || products.find(product => product.id === publishedLook.productIds?.[0])?.image || outfitCatalog["post-1"].image,
+    description: "A community-created outfit published with AUDEGENCY Style Studio.",
+    occasion: publishedLook.occasion || "Everyday",
+    style: "Community style",
+    season: "All Season",
+    fit: "Creator selected",
+    ids: publishedLook.productIds || [],
+    likes: "0",
+    comments: 0
+  } : outfitCatalog["post-1"]);
   const items = useMemo(() => data.ids.map(id => products.find(product => product.id === id)).filter(Boolean), [data]);
   const [selected, setSelected] = useState(() => data.ids);
   const [liked, setLiked] = useState(false);
