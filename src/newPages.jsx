@@ -1,0 +1,288 @@
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowRight, Bookmark, Check, ChevronDown, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ProductCard, SectionHeading } from "./components";
+import { lookbooks, products } from "./data";
+
+const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+const slots = ["Tops", "Bottoms", "Footwear", "Accessories"];
+const sampleLooks = [
+  { name: "Pink Weekend", ids: ["mango-blazer", "levis-denim", "puma-sneakers", "caprese-bag"], tag: "Casual" },
+  { name: "Festive Edit", ids: ["libas-kurta", "only-trousers", "bata-loafers", "voyage-sunglasses"], tag: "Festive" },
+  { name: "After Hours", ids: ["hm-black-shirt", "only-trousers", "bata-loafers", "voyage-sunglasses"], tag: "Party" },
+];
+
+export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
+  const [tab, setTab] = useState("Categories");
+  const [category, setCategory] = useState("Tops");
+  const [occasion, setOccasion] = useState("Casual");
+  const [maxPrice, setMaxPrice] = useState(4999);
+  const [selected, setSelected] = useState(["mango-blazer", "levis-denim", "puma-sneakers", "caprese-bag"]);
+  const [drafts, setDrafts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("audegency-studio-drafts") || "[]"); }
+    catch { return []; }
+  });
+  const [published, setPublished] = useState(false);
+  const [previewMode, setPreviewMode] = useState("model");
+  const selectedProducts = selected.map(id => products.find(product => product.id === id)).filter(Boolean);
+  const total = selectedProducts.reduce((sum, product) => sum + product.price, 0);
+  const filtered = useMemo(() => products.filter(product => {
+    const matchesCategory = category === "Outerwear" ? product.name.toLowerCase().includes("blazer") : category === "Tops" ? ["Tops", "Ethnic"].includes(product.category) : product.category === category;
+    return matchesCategory && product.price <= maxPrice;
+  }), [category, maxPrice]);
+
+  const addPiece = product => {
+    const slot = category === "Outerwear" ? "Tops" : category;
+    const sameSlot = selectedProducts.find(item => (item.category === "Ethnic" ? "Tops" : item.category) === slot);
+    setSelected(current => sameSlot ? current.map(id => id === sameSlot.id ? product.id : id) : [...current, product.id]);
+    setPublished(false);
+    onNotify(product.name + " added to your look");
+  };
+  const removePiece = id => setSelected(current => current.filter(item => item !== id));
+  const applyPreset = look => {
+    setSelected(look.ids);
+    setTab("Categories");
+    setPublished(false);
+    onNotify(look.name + " applied to your studio");
+  };
+  const saveDraft = () => {
+    const next = [{ id: Date.now(), name: "My " + occasion + " Look", productIds: selected, total, occasion, savedAt: new Date().toISOString() }, ...drafts].slice(0, 8);
+    setDrafts(next);
+    localStorage.setItem("audegency-studio-drafts", JSON.stringify(next));
+    onNotify("Your outfit draft was saved on this device");
+  };
+  const publishLook = () => {
+    if (!selectedProducts.length) return onNotify("Add at least one piece before publishing");
+    setPublished(true);
+    onNotify("Look preview published locally — connect your account to publish to Community");
+  };
+
+  return <div className="content new-page studio-page">
+    <section className="feature-hero studio-hero">
+      <div className="feature-hero-copy">
+        <span className="eyebrow">YOUR CREATIVE SPACE</span>
+        <h1>Style <em>Studio</em></h1>
+        <h2>Mix. Match. Express.</h2>
+        <p>Create outfits, explore combinations and share your unique style with the AUDEGENCY community.</p>
+        <button className="button dark" onClick={() => document.getElementById("studio-workbench")?.scrollIntoView({ behavior: "smooth" })}>Start Designing <ArrowRight size={16}/></button>
+      </div>
+      <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1300&q=90" alt="Fashion editorial models" />
+      <span className="hero-script">Your Style.<br/>Your Rules.</span>
+    </section>
+
+    <section className="studio-workbench" id="studio-workbench">
+      <aside className="studio-picker panel">
+        <div className="studio-tabs">
+          {["Categories", "Lookbooks", "Saved Outfits"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}
+        </div>
+        {tab === "Categories" && <>
+          <div className="studio-category-list">
+            {["Tops", "Bottoms", "Dresses", "Outerwear", "Footwear", "Accessories"].map((item, index) => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}><span>{["♧", "▥", "♙", "▱", "⌁", "◷"][index]}</span>{item}<ArrowRight size={14}/></button>)}
+          </div>
+          <div className="studio-filter">
+            <h4>Occasion</h4>
+            <div className="choice-pills">{["Casual", "Party", "Office", "Ethnic"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => setOccasion(item)}>{item}</button>)}</div>
+          </div>
+          <div className="studio-filter">
+            <h4>Price Range</h4>
+            <input type="range" min="499" max="4999" step="100" value={maxPrice} onChange={event => setMaxPrice(Number(event.target.value))}/>
+            <div className="range-caption"><span>₹499</span><b>₹{maxPrice.toLocaleString("en-IN")}</b></div>
+          </div>
+          <div className="studio-product-list">
+            <h4>Pieces to add <small>{filtered.length} styles</small></h4>
+            {filtered.length ? filtered.map(product => <div className="studio-product" key={product.id}>
+              <img src={product.image} alt={product.name}/>
+              <div><b>{product.brand}</b><span>{product.name}</span><strong>{money(product.price)}</strong></div>
+              <button onClick={() => addPiece(product)} aria-label={"Add " + product.name}><Plus size={16}/></button>
+            </div>) : <p className="muted-note">No pieces in this price range. Try increasing your budget.</p>}
+          </div>
+        </>}
+        {tab === "Lookbooks" && <div className="studio-presets">
+          <p className="muted-note">Start with a ready-made look, then make it yours.</p>
+          {sampleLooks.map(look => <button key={look.name} onClick={() => applyPreset(look)}><span className="preset-thumbs">{look.ids.slice(0, 3).map(id => <img key={id} src={products.find(p => p.id === id)?.image} alt=""/> )}</span><b>{look.name}</b><small>{look.tag} · Free preset</small><ArrowRight size={15}/></button>)}
+        </div>}
+        {tab === "Saved Outfits" && <div className="studio-presets">
+          {drafts.length ? drafts.map(draft => <button key={draft.id} onClick={() => { setSelected(draft.productIds); setOccasion(draft.occasion); }}><span className="preset-thumbs">{draft.productIds.slice(0, 3).map(id => <img key={id} src={products.find(p => p.id === id)?.image} alt=""/> )}</span><b>{draft.name}</b><small>{money(draft.total)} · Saved draft</small><ArrowRight size={15}/></button>) : <div className="empty-inline"><Bookmark size={22}/><b>No saved drafts yet</b><span>Save an outfit to find it here.</span></div>}
+        </div>}
+      </aside>
+
+      <section className="studio-canvas panel">
+        <div className="canvas-topline"><span><Sparkles size={15}/> Outfit preview</span><div><button className={previewMode === "model" ? "selected" : ""} onClick={() => setPreviewMode("model")}>Model</button><button className={previewMode === "pieces" ? "selected" : ""} onClick={() => setPreviewMode("pieces")}>Pieces</button></div></div>
+        {previewMode === "model" ? <div className="model-stage">
+          <div className="stage-orbit"></div>
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=90" alt="Model preview for your outfit"/>
+          <div className="stage-instruction"><b>Your look is taking shape</b><span>Add or swap pieces from the categories to build a combination.</span><ArrowDown size={20}/></div>
+        </div> : <div className="piece-stage">{selectedProducts.map(product => <div key={product.id}><img src={product.image} alt={product.name}/><span>{product.name}</span></div>)}</div>}
+        <div className="canvas-controls"><button onClick={() => setSelected([])} title="Clear outfit"><RotateCcw size={17}/></button><button onClick={() => setPreviewMode(previewMode === "model" ? "pieces" : "model")} title="Toggle preview"><Layers3 size={17}/></button></div>
+        {published && <div className="published-note"><Check size={15}/> Local preview ready. Connect your profile to publish it to Community.</div>}
+      </section>
+
+      <aside className="studio-summary panel">
+        <div className="studio-summary-actions"><button className="button light small" onClick={saveDraft}><Bookmark size={15}/> Save Draft</button><button className="button pink small" onClick={publishLook}>Publish Look <ArrowRight size={14}/></button></div>
+        <div className="summary-heading"><h3>Your Outfit</h3><span>{selectedProducts.length} pieces</span></div>
+        <div className="selected-pieces">
+          {selectedProducts.length ? selectedProducts.map(product => <div className="selected-piece" key={product.id}><img src={product.image} alt={product.name}/><button onClick={() => removePiece(product.id)} aria-label={"Remove " + product.name}><X size={12}/></button></div>) : <div className="empty-piece">Your canvas is empty. Choose a category and add a piece.</div>}
+        </div>
+        <div className="summary-total"><span>Total Price</span><b>{money(total)}</b></div>
+        <div className="summary-actions"><span>Add to</span><div><button onClick={() => { selectedProducts.forEach(product => toggleFavorite(product.id)); onNotify("Outfit pieces updated in your wishlist"); }}><Heart size={15}/> Wishlist</button><button onClick={() => { selectedProducts.forEach(addToBag); }}><ShoppingBag size={15}/> Bag</button></div></div>
+        <div className="summary-share"><span>Share Your Look</span><div><button onClick={() => onNotify("Share link is available after account publishing")} aria-label="Copy link"><Link2 size={16}/></button><button onClick={() => onNotify("Social sharing will be connected with account integration")} aria-label="Instagram"><Share2 size={16}/></button><button onClick={saveDraft} aria-label="Save a copy"><Bookmark size={16}/></button></div></div>
+        <div className="premium-mini"><Crown size={22}/><div><b>Go Premium</b><p>Unlock community-created outfits and more. Creators can earn a share when their looks are featured.</p><Link to="/profile">Explore benefits <ArrowRight size={13}/></Link></div></div>
+        <p className="studio-disclaimer">Free preset looks are available to explore. Community-created looks require Premium access.</p>
+      </aside>
+    </section>
+
+    <section className="section studio-community-section">
+      <SectionHeading title="Trending in Community" subtitle="Get inspired by looks created by the AUDEGENCY community." action="Explore Community" onAction={() => window.location.assign("/community")}/>
+      <div className="studio-trending">{products.slice(0, 4).map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div>
+    </section>
+  </div>;
+}
+
+const communityPosts = [
+  {id:"post-1",creator:"stylewithriya",time:"2h ago",title:"Minimal vibes for a perfect day ✨",tags:"#OOTD #Minimal #Casual",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",likes:"12.4k",comments:245,kind:"Outfits"},
+  {id:"post-2",creator:"fashionbyaryan",time:"4h ago",title:"Classic never goes out of style 🔥",tags:"#MensFashion #Classic",image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85",likes:"8.9k",comments:180,kind:"Style Tips"},
+  {id:"post-3",creator:"divya.style",time:"5h ago",title:"Festive ready! 💕",tags:"#Ethnic #Festive",image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85",likes:"15.2k",comments:320,kind:"Outfits"},
+  {id:"post-4",creator:"aesthetic.rhea",time:"6h ago",title:"Summer in style ☀️",tags:"#Summer #Trendy",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85",likes:"7.1k",comments:120,kind:"Outfit Ideas"},
+  {id:"post-5",creator:"styleboxx",time:"1d ago",title:"My go-to look this season",tags:"#Lookbook #OutfitIdeas",image:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",likes:"22.7k",comments:499,kind:"Lookbooks"},
+  {id:"post-6",creator:"krisha.fits",time:"1d ago",title:"Business casual, but make it chic",tags:"#OfficeWear #StyleTips",image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=700&q=85",likes:"11.3k",comments:276,kind:"Style Tips"}
+];
+const creators = [
+  {name:"stylewithriya",followers:"245k",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"},
+  {name:"fashionbyaryan",followers:"198k",image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&q=80"},
+  {name:"divya.style",followers:"176k",image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=120&q=80"},
+  {name:"aesthetic.rhea",followers:"143k",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=120&q=80"}
+];
+const feedTabs = ["For You","Trending","Following","Outfit Ideas","Style Tips","Lookbooks","Challenges"];
+
+export function Community({ onNotify }) {
+  const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get("tab") === "lookbooks" ? "Lookbooks" : "For You");
+  const [category, setCategory] = useState("All Posts");
+  const [occasion, setOccasion] = useState("All");
+  const [likes, setLikes] = useState([]);
+  const [saved, setSaved] = useState([]);
+  const [following, setFollowing] = useState([]);
+  const [search, setSearch] = useState("");
+  const visiblePosts = communityPosts.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
+  const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+
+  return <div className="content new-page community-page">
+    <section className="feature-hero community-hero">
+      <div className="feature-hero-copy"><span className="eyebrow">✦ COMMUNITY</span><h1>Share. Discover. <em>Be Inspired.</em></h1><p>Explore stunning outfits, get style tips and showcase your own looks with the AUDEGENCY community.</p><Link className="button dark" to="/studio">Create Your Look <ArrowRight size={16}/></Link></div>
+      <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=90" alt="Fashion community editorial"/>
+      <span className="hero-script">Fashion<br/>Together.</span>
+    </section>
+    <div className="community-toolbar">
+      <div className="community-tabs">{feedTabs.map(tab => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div>
+      <button className="button pink small" onClick={() => onNotify("Post creation will connect to your account and media upload")}>＋ Create Post</button>
+    </div>
+    <div className="community-layout">
+      <aside className="community-left panel">
+        <h3>Explore Community</h3><h4>Categories</h4>
+        {["All Posts","Outfits","Lookbooks","Style Tips","Fashion Hacks","Challenges"].map(item => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+        <div className="side-divider"/><h4>Occasion</h4>
+        {["Casual","Party","Office","Ethnic","Travel"].map(item => <label key={item}><input type="radio" name="community-occasion" checked={occasion === item} onChange={() => setOccasion(item)}/>{item}</label>)}
+        <div className="side-divider"/><h4>Popular Tags</h4><div className="tag-cloud">{["#OOTD","#FashionTips","#StyleInspo","#MixAndMatch","#Trendy","#AudegencyLooks"].map(tag => <button key={tag} onClick={() => setSearch(tag.replace("#",""))}>{tag}</button>)}</div>
+        <div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content, join challenges and earn rewards.</p><Link to="/profile">Explore Premium <ArrowRight size={12}/></Link></div>
+      </aside>
+      <main className="community-feed">
+        <div className="community-feature">
+          <div><span className="trending-label">✦ TRENDING IN COMMUNITY</span><h2>Monsoon<br/>Style Inspo</h2><p>Stay stylish, even in the rain!</p><button className="button light small" onClick={() => setActiveTab("Trending")}>Explore Looks <ArrowRight size={14}/></button></div>
+          <img src="https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=900&q=85" alt="Monsoon inspired outfit"/>
+          <span className="feature-dots">● ○ ○ ○</span>
+        </div>
+        <div className="community-feed-title"><div><h2>{activeTab === "For You" ? "Made for your feed" : activeTab}</h2><p>Discover new creators and outfit inspiration.</p></div><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search community posts"/></div>
+        <div className="community-post-grid">
+          {visiblePosts.map(post => <article className="community-post panel" key={post.id}>
+            <div className="post-author"><img src={creators.find(person => person.name === post.creator)?.image} alt=""/><div><b>{post.creator}</b><small>{post.time}</small></div><button onClick={() => toggle(setFollowing, post.creator)}>{following.includes(post.creator) ? "Following" : "Follow"}</button></div>
+            <div className="post-photo"><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></div>
+            <div className="post-body"><b>{post.title}</b><p>{post.tags}</p><div className="post-actions"><button onClick={() => toggle(setLikes, post.id)} className={likes.includes(post.id) ? "liked" : ""}><Heart size={16} fill={likes.includes(post.id) ? "currentColor" : "none"}/> {likes.includes(post.id) ? "Liked" : "Like"}</button><button onClick={() => onNotify("Comments will be available when community accounts are connected")}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={() => toggle(setSaved, post.id)}><Bookmark size={15}/></button></div></div>
+          </article>)}
+          {!visiblePosts.length && <div className="empty-inline"><b>No posts found</b><span>Try another community tab or search term.</span></div>}
+        </div>
+      </main>
+      <aside className="community-right">
+        <section className="panel side-panel"><div className="side-panel-heading"><h3>Trending Creators</h3><button onClick={() => onNotify("Creator discovery will be connected to community data")}>See All →</button></div>{creators.map(person => <div className="creator-row" key={person.name}><img src={person.image} alt=""/><div><b>{person.name}</b><small>{person.followers} followers</small></div><button onClick={() => toggle(setFollowing, person.name)}>{following.includes(person.name) ? "Following" : "Follow"}</button></div>)}</section>
+        <section className="panel side-panel challenge-panel"><h3>Community Challenges</h3><div className="challenge-art"><span>🏆</span><b>#MixItYourWay</b><small>Create 3 outfits using just 2 tops!</small><button onClick={() => onNotify("Challenge participation will be linked to your profile")}>Join Challenge <ArrowRight size={13}/></button></div></section>
+        <section className="panel side-panel"><div className="side-panel-heading"><h3>Top Lookbooks</h3><Link to="/community?tab=lookbooks">See All →</Link></div><div className="top-lookbooks">{lookbooks.slice(0,3).map(look => <button key={look.title} onClick={() => setActiveTab("Lookbooks")}><img src={look.image} alt=""/><span>{look.title}</span></button>)}</div></section>
+      </aside>
+    </div>
+    <section className="section community-more"><SectionHeading title="Explore More from Community" subtitle="Discover curated content, lookbooks and more."/><div className="community-more-grid">{[["Community Lookbooks","Explore →","https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=80"],["Style Tips & Hacks","Learn More →","https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80"],["Outfit Challenges","Join Now →","https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=80"],["Featured Creators","Follow Them →","https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80"]].map(item => <button key={item[0]} onClick={() => setActiveTab(item[0].includes("Lookbook") ? "Lookbooks" : item[0].includes("Challenge") ? "Challenges" : "Trending")}><img src={item[2]} alt=""/><span><b>{item[0]}</b><small>{item[1]}</small></span></button>)}</div></section>
+  </div>;
+}
+
+const profileLooks = [
+  {title:"Summer Vibes",tag:"Casual · Breezy",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=85"},
+  {title:"Office Chic",tag:"Formal · Classy",image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=500&q=85"},
+  {title:"Festive Ready",tag:"Ethnic · Elegant",image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=500&q=85"},
+  {title:"Street Style",tag:"Trendy · Cool",image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=85"}
+];
+
+export function Profile({ favorites = [], onNotify }) {
+  const [activeTab, setActiveTab] = useState("Overview");
+  const [displayName, setDisplayName] = useState("stylewithriya");
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(displayName);
+  const tabs = ["Overview","My Outfits","Saved","Wishlist","Lookbooks","Achievements"];
+  const accountLinks = ["Profile","My Orders","Wishlist","Saved Outfits","Lookbooks","Settings","Help & Support","Logout"];
+  const wishlistProducts = products.filter(product => favorites.includes(product.id));
+  return <div className="content new-page profile-page">
+    <section className="profile-hero">
+      <img className="profile-avatar-large" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=260&q=85" alt="Profile avatar"/>
+      <div className="profile-intro"><h1>{displayName} <span>✓</span></h1><p>Fashion enthusiast <i/> Your AUDEGENCY style story</p><p>Creating looks, exploring styles and sharing fashion inspiration. ✨</p><div className="profile-actions"><button className="button dark small" onClick={() => { setEditing(!editing); setDraftName(displayName); }}>{editing ? "Cancel edit" : "Edit Profile"}</button><button className="button light small" onClick={() => onNotify("Profile share link will be available after account setup")}><Share2 size={15}/> Share</button></div>{editing && <form className="profile-edit" onSubmit={event => { event.preventDefault(); setDisplayName(draftName.trim() || displayName); setEditing(false); onNotify("Demo profile updated"); }}><input value={draftName} onChange={event => setDraftName(event.target.value)} aria-label="Display name"/><button className="button pink small">Save</button></form>}</div>
+      <div className="profile-stats"><div><b>12</b><span>Outfits Created</span></div><div><b>48</b><span>Following</span></div><div><b>12.5K</b><span>Likes</span></div></div><span className="profile-script">Fashion<br/>Beyond Limits</span>
+    </section>
+    <div className="profile-tabs">{tabs.map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={activeTab === tab ? "active" : ""}>{tab}</button>)}</div>
+    <div className="profile-layout">
+      <aside className="profile-sidebar panel"><h3>My Account</h3>{accountLinks.map((item,i) => <button key={item} className={item === "Profile" ? "active" : ""} onClick={() => item === "Wishlist" ? setActiveTab("Wishlist") : item === "Saved Outfits" ? setActiveTab("Saved") : item === "Lookbooks" ? setActiveTab("Lookbooks") : item === "Logout" ? onNotify("Sign out will be connected to account authentication") : onNotify(item + " settings will be available with account services")}>{["♙","▣","♡","▤","▧","⚙","?","↪"][i]} {item}</button>}<div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content and creator rewards.</p><Link to="/community">Explore benefits <ArrowRight size={12}/></Link></div></aside>
+      <main className="profile-main">
+        {activeTab === "Overview" && <>
+          <div className="profile-overview-grid">
+            <section className="panel overview-stats"><div className="profile-section-heading"><div><h2>Your Style Overview</h2><p>A quick look at your fashion journey</p></div><button onClick={() => setEditing(true)}>Edit Profile</button></div><div className="stat-cards">{[[ "♧","12","Outfits Created"],["▤","87","Saved Items"],["♥","3.2K","Total Likes"],["🏆","2","Challenges Won"]].map(row => <div key={row[2]}><span>{row[0]}</span><b>{row[1]}</b><small>{row[2]}</small></div>)}</div></section>
+            <section className="panel preference-panel"><h3>Style Preference</h3><div className="preference-content"><div className="donut-chart"></div><div className="preference-legend"><span>● Casual <b>34%</b></span><span>● Ethnic <b>28%</b></span><span>● Trendy <b>24%</b></span><span>● Formal <b>14%</b></span></div></div></section>
+          </div>
+          <section className="panel profile-looks-section"><SectionHeading title="My Outfits" subtitle="Your curated style collections" action="View All" onAction={() => setActiveTab("My Outfits")}/><div className="profile-look-grid">{profileLooks.map(look => <button className="profile-look" key={look.title} onClick={() => onNotify(look.title + " outfit details will open from your saved collection")}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.tag}</small></button>)}</div></section>
+          <div className="profile-lower-grid"><section className="panel saved-collection"><SectionHeading title="Saved Collections" action="View All" onAction={() => setActiveTab("Saved")}/><div>{profileLooks.slice(0,3).map(look => <img key={look.title} src={look.image} alt={look.title}/>)}</div></section><section className="panel wishlist-collection"><SectionHeading title="Wishlist" subtitle="Items you love, but haven't bought yet" action="View All" onAction={() => setActiveTab("Wishlist")}/><div>{(wishlistProducts.length ? wishlistProducts : products.slice(0,3)).slice(0,4).map(product => <img key={product.id} src={product.image} alt={product.name}/>)}</div></section></div>
+          <div className="profile-lower-grid"><section className="panel activity-panel"><h3>Recent Activity</h3>{["You saved a new outfit","You liked a community look","You explored a new lookbook"].map((item,i)=><div key={item}><span>{["♥","♡","✦"][i]}</span><p>{item}<small>{["2h ago","1d ago","2d ago"][i]}</small></p></div>)}</section><section className="panel achievement-panel"><h3>Your Achievements</h3><p>Keep going, you're doing great!</p><div><span>★<small>Style Creator</small></span><span>✦<small>Community Star</small></span><span>♛<small>Trendsetter</small></span></div></section></div>
+        </>}
+        {activeTab === "My Outfits" && <section className="panel profile-tab-panel"><SectionHeading title="My Outfits" subtitle="Looks you've created in Style Studio"/><div className="profile-look-grid">{profileLooks.map(look => <button className="profile-look" key={look.title} onClick={() => onNotify("Open this look in Style Studio to edit it")}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.tag}</small></button>)}</div><Link className="button dark small" to="/studio">Create a New Look <ArrowRight size={14}/></Link></section>}
+        {activeTab === "Saved" && <section className="panel profile-tab-panel"><SectionHeading title="Saved Collections" subtitle="Your saved inspiration"/><div className="profile-look-grid">{profileLooks.slice(0,3).map(look => <button className="profile-look" key={look.title}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.tag}</small></button>)}</div></section>}
+        {activeTab === "Wishlist" && <section className="panel profile-tab-panel"><SectionHeading title="Your Wishlist" subtitle={wishlistProducts.length + " saved products"}/>{wishlistProducts.length ? <div className="profile-wishlist-grid">{wishlistProducts.map(product => <article key={product.id}><img src={product.image} alt={product.name}/><b>{product.brand}</b><span>{product.name}</span></article>)}</div> : <div className="empty-inline"><Heart/><b>Your wishlist is waiting</b><span>Save products from Explore to see them here.</span><Link to="/explore">Explore styles <ArrowRight size={13}/></Link></div>}</section>}
+        {activeTab === "Lookbooks" && <section className="panel profile-tab-panel"><SectionHeading title="Lookbooks" subtitle="Curated outfit inspiration"/><div className="profile-look-grid">{lookbooks.map(look => <button className="profile-look" key={look.title}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.subtitle}</small></button>)}</div></section>}
+        {activeTab === "Achievements" && <section className="panel profile-tab-panel"><SectionHeading title="Your Achievements" subtitle="Milestones from your style journey"/><div className="achievement-large">{["Style Creator","Community Star","Trendsetter","Challenge Champion"].map((item,i)=><div key={item}><span>{["★","✦","♛","🏆"][i]}</span><b>{item}</b><small>{["Create 5 outfits","Get 1K likes","Be in top 10","Complete 3 challenges"][i]}</small></div>)}</div></section>}
+      </main>
+    </div>
+  </div>;
+}
+
+export function SmartFit({ onNotify }) {
+  const [occasion, setOccasion] = useState("Casual");
+  const [category, setCategory] = useState("Tops");
+  const [usualSize, setUsualSize] = useState("M");
+  const [fit, setFit] = useState("Regular");
+  const [height, setHeight] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const recommendations = products.filter(product => (product.category === category || (category === "Tops" && product.category === "Ethnic")) && product.occasion.includes(occasion)).slice(0, 3);
+  const submit = event => { event.preventDefault(); setSubmitted(true); onNotify("Your style and fit suggestions are ready"); };
+  return <div className="content new-page smartfit-page">
+    <section className="feature-hero smartfit-hero"><div className="feature-hero-copy"><span className="eyebrow">✦ SMART FIT & STYLE</span><h1>Your Fit.<br/><em>Your Confidence.</em></h1><h2>A little guidance, a lot more you.</h2><p>Tell us what you are shopping for and how you like your clothes to fit. Get helpful size and style suggestions.</p><button className="button dark" onClick={() => document.getElementById("fit-form")?.scrollIntoView({behavior:"smooth"})}>Find My Fit <ArrowRight size={15}/></button></div><img src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=1200&q=90" alt="Clothing details and fashion styling"/></section>
+    <section className="smartfit-intro"><div><span className="eyebrow">MEET YOUR AI STYLE ASSISTANT</span><h2>Recommendations that start with <em>your preferences.</em></h2><p>Choose a product type, occasion and the fit you feel most comfortable in. We’ll show a demo recommendation using the current sample catalog.</p></div><div className="fit-perks"><span>✓ Preference-led</span><span>✓ No body scoring</span><span>✓ Easy to update</span></div></section>
+    <div className="smartfit-layout">
+      <form className="panel fit-form" id="fit-form" onSubmit={submit}>
+        <div className="form-title"><WandSparkles/><div><h2>Style & Fit Advisor</h2><p>Tell us what you need today.</p></div></div>
+        <label>What are you shopping for?<select value={category} onChange={event => {setCategory(event.target.value);setSubmitted(false);}}><option>Tops</option><option>Bottoms</option><option>Dresses</option><option>Ethnic</option><option>Footwear</option></select></label>
+        <label>Occasion<select value={occasion} onChange={event => {setOccasion(event.target.value);setSubmitted(false);}}>{["Casual","Ethnic","Party","Office","Travel","Festive"].map(item=><option key={item}>{item}</option>)}</select></label>
+        <label>Your usual size<select value={usualSize} onChange={event => setUsualSize(event.target.value)}>{["XS","S","M","L","XL","XXL","Not sure"].map(item=><option key={item}>{item}</option>)}</select></label>
+        <label>How do you prefer your clothes to fit?<select value={fit} onChange={event => setFit(event.target.value)}>{["Relaxed","Regular","Fitted"].map(item=><option key={item}>{item}</option>)}</select></label>
+        <label>Height (optional)<input type="number" min="100" max="220" value={height} onChange={event => setHeight(event.target.value)} placeholder="Height in cm"/></label>
+        <p className="form-note">Size guides vary by brand and garment. Always check the product’s measurements before ordering.</p>
+        <button className="button pink fit-submit">Get My Suggestions <Sparkles size={15}/></button>
+      </form>
+      <section className="fit-results">
+        <div className="fit-result-header"><span className="eyebrow">YOUR STYLE SNAPSHOT</span><h2>{submitted ? "Your suggestions are ready" : "A better starting point for your next look"}</h2><p>{submitted ? "Based on your selected category, occasion and fit preference." : "Your preferences stay in control. Start with the form to see matching pieces."}</p></div>
+        {submitted && <div className="fit-summary"><div><small>Usual size</small><b>{usualSize}</b></div><div><small>Preferred fit</small><b>{fit}</b></div><div><small>Occasion</small><b>{occasion}</b></div>{height && <div><small>Height entered</small><b>{height} cm</b></div>}</div>}
+        <div className="fit-recommendations">{(recommendations.length ? recommendations : products.slice(0,3)).map(product => <article className="fit-product" key={product.id}><img src={product.image} alt={product.name}/><div><b>{product.brand}</b><span>{product.name}</span><small>{product.sizes.join(" · ")} available in demo catalog</small></div><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(product.price)}</strong></article>)}</div>
+        <div className="fit-note"><Sparkles size={17}/><p><b>Demo mode:</b> these are catalog matches, not a live AI-generated size guarantee. Brand-specific size charts and the AI service can be connected in the next integration phase.</p></div>
+      </section>
+    </div>
+  </div>;
+}
