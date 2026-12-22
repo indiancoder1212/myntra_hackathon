@@ -23,6 +23,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
     sql_echo: bool = False
+    jwt_secret_key: str = "development-only-change-this-secret-before-deployment"
+    access_token_expire_minutes: int = 20
+    refresh_token_expire_days: int = 30
 
 
 @lru_cache

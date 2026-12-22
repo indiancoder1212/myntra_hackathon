@@ -27,7 +27,7 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify }) {
     selected.forEach(line => { if(line.outfitId){const key=line.outfitId;groups[key] ||= {outfitId:key,creatorId:line.creatorId||"community creator",count:0};groups[key].count++;} });
     return Object.values(groups);
   },[selected]);
-  const update = (id, patch) => setCart(old=>old.map(line=>line.lineId===id?{...line,...(Object.prototype.hasOwnProperty.call(patch,"quantity")?{quantity:Math.max(1,Math.min(10,Number(patch.quantity)||1))}:patch)}:line));
+  const update = (id, patch) => { const line = cart.find(item => item.lineId === id); if (line?.serverItemId && Object.prototype.hasOwnProperty.call(patch,"quantity")) onUpdateItem?.(line, Math.max(1,Math.min(10,Number(patch.quantity)||1))); setCart(old=>old.map(line=>line.lineId===id?{...line,...(Object.prototype.hasOwnProperty.call(patch,"quantity")?{quantity:Math.max(1,Math.min(10,Number(patch.quantity)||1))}:patch)}:line)); };
   const remove = id => setCart(old=>old.filter(line=>line.lineId!==id));
   const toggleAll = () => setCart(old=>old.map(line=>({...line,selected:!allSelected})));
   const applyCoupon = () => {
