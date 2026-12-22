@@ -3,8 +3,8 @@ from sqlalchemy.orm import configure_mappers
 
 from app.db.base import Base
 from app.models import (
-    Cart, Category, CreatorLedgerEntry, InventoryLocation, InventoryStock,
-    Order, Outfit, OutfitPurchase, PaymentIntent, Product, ProductVariant,
+    Cart, Category, CreatorLedgerEntry, InventoryStock,
+    Order, OutfitPurchase, PaymentIntent, Product, ProductVariant,
     SellerAccount, Subscription, User, Wishlist, Post, FitProfile,
 )
 
