@@ -77,6 +77,30 @@ The root `.env` provides Compose interpolation values; `backend/.env` provides F
 - Premium outfit access is represented in the data model, but full subscription entitlement enforcement and paid outfit purchase flow are not implemented.
 - The current backend tests are mainly route registration, request/schema contract and configuration smoke tests. They are not an end-to-end test suite for all business flows.
 
+## Second functional-integrity pass
+
+Reviewed the account cart, wishlist, authentication client, checkout handoff, Style Studio, Community and Creator Studio data flows.
+
+### Issues fixed in this pass
+
+1. **Account cart removal was local-only:** single-item removal, quantity-one removal and bulk removal now call the authenticated cart API before removing the corresponding line from the UI.
+2. **Account cart quantity changes were not being persisted:** the cart now uses the existing update callback and only commits the UI change after the API confirms success.
+3. **Bulk removal partial failures:** successful removals are reflected in the UI even if another selected item fails to delete, avoiding a stale line for an item already deleted by the server.
+4. **Unavailable variant fallback:** signed-in add-to-cart no longer silently picks a different size or colour when the requested combination is unavailable.
+5. **Preview-only products in signed-in carts:** a product without a backend product ID and active variant is now rejected with a clear message rather than entering a local-only line that cannot be checked out against the account cart.
+6. **Wishlist sync failure:** optimistic wishlist changes are rolled back if the backend request fails.
+
+### Verified behavior and remaining gaps
+
+- Auth uses short-lived signed access tokens and opaque refresh tokens with rotation; the browser client shares a refresh promise to avoid parallel refresh races within one tab.
+- Auth tokens are stored in tab-scoped session storage. This is convenient for the demo but is not equivalent to an HttpOnly secure-cookie deployment.
+- Account checkout creates an unpaid pending order, converts the active cart, and does not reserve stock. The user-facing success state explicitly identifies it as an unpaid demo record.
+- The frontend still contains guest/local preview experiences by design. A signed-in user must use backend-backed catalog variants for account cart checkout.
+- Creator Studio still displays clearly labelled illustrative analytics and has local-only content status/delete controls for some creator content. Do not interpret the sample metrics as real engagement or earnings.
+- Community feed includes sample content alongside account-backed posts; some interaction tabs and metrics are still illustrative/local. Account-backed follow, comment display and feed personalization need a further pass.
+- Profile overview includes illustrative sample statistics and collections; account-backed orders, outfits and wishlist are shown in their dedicated sections.
+- The repository has a production build check but no frontend component/integration test runner yet. The existing backend tests cover route contracts and basic validation more than full database-backed business workflows.
+
 ## Remaining audit risks / follow-up
 
 1. Expand behavior tests for authentication, ownership isolation, cart/checkout, outfit lifecycle, community interactions and database constraints.
