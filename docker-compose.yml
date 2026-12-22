@@ -1,14 +1,14 @@
 services:
   db:
     image: postgres:17-alpine
-    container_name: audegency-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-audegency}
       POSTGRES_USER: ${POSTGRES_USER:-audegency}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-audegency_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the repository-root .env file}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Keep the development database bound to this machine only.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - audegency_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,7 +17,9 @@ services:
         - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 12
+      start_period: 5s
+    stop_grace_period: 30s
 
 volumes:
   audegency_postgres_data:
