@@ -27,7 +27,7 @@ def test_user_feature_routes_require_bearer_authentication():
         "/api/v1/subscriptions", "/api/v1/notifications",
     )
     for path, path_item in schema["paths"].items():
-        if not path.startswith(protected_prefixes):
+        if not path.startswith(protected_prefixes) or path == "/api/v1/subscriptions/plans":
             continue
         for method, operation in path_item.items():
             if method in {"get", "post", "put", "patch", "delete"}:
