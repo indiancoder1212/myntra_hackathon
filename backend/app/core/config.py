@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "development-only-change-this-secret-before-deployment"
     access_token_expire_minutes: int = 20
     refresh_token_expire_days: int = 30
+    ai_provider_api_key: str = ""
+    ai_provider_base_url: str = "https://api.openai.com/v1"
+    ai_provider_model: str = "gpt-4o-mini"
 
 
 @lru_cache
