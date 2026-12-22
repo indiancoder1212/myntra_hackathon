@@ -336,7 +336,20 @@ export function Community({ onNotify }) {
   useEffect(() => { try { localStorage.setItem("audegency-community-following", JSON.stringify(following)); } catch {} }, [following]);
   const [communityLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").map(look => ({ id:look.id, creator:look.creator || "stylewitharjun", time:"Just now", title:look.title || look.name, tags:"#AUDEGENCY #Outfit", image:look.image, likes:"0", comments:0, kind:"Outfits", occasion:look.occasion || "Casual" })); } catch { return []; } });
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setServerPosts([]);
+      setFeedLoading(false);
+      try {
+        setLikes(JSON.parse(localStorage.getItem("audegency-community-likes") || "[]"));
+        setSaved(JSON.parse(localStorage.getItem("audegency-community-saved") || "[]"));
+        setFollowing(JSON.parse(localStorage.getItem("audegency-community-following") || "[]"));
+      } catch {
+        setLikes([]);
+        setSaved([]);
+        setFollowing([]);
+      }
+      return;
+    }
     let active = true;
     setFeedLoading(true);
     Promise.all([
