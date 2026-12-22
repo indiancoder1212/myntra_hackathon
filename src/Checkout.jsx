@@ -90,9 +90,9 @@ export function Checkout({ cart, setCart, onNotify }) {
     return <main className="content checkout-page">
       <section className="checkout-success">
         <CheckCircle2 size={54}/>
-        <h1>{serverOrder ? "Order created" : "Order preview created!"}</h1>
-        <p>{serverOrder ? <>Your order <b>{serverOrder.order_number}</b> has been created with status <b>{serverOrder.status}</b>. Payment status: <b>{serverOrder.payment_status}</b>. No payment has been collected yet.</> : <>Your demo order <b>{latest?.id}</b> has been saved on this device. No payment was collected and no real shipment has been created.</>}</p>
-        <div><span>Order total</span><b>{money(serverOrder?.grand_total || latest?.total || total)}</b></div>
+        <h1>{serverOrder ? "Demo order created" : "Order preview created!"}</h1>
+        <p>{serverOrder ? <>Your demo order <b>{serverOrder.order_number}</b> has been created with status <b>{serverOrder.status}</b>. This is an unpaid prototype record; no payment was collected and inventory was not reserved.</> : <>Your demo order <b>{latest?.id}</b> has been saved on this device. No payment was collected and no real shipment has been created.</>}</p>
+        <div><span>Order total (preview)</span><b>{money(serverOrder?.grand_total || latest?.total || total)}</b></div>
         <button className="button pink" onClick={() => navigate("/explore")}>Continue shopping <ArrowRight size={16}/></button>
       </section>
     </main>;
@@ -119,11 +119,11 @@ export function Checkout({ cart, setCart, onNotify }) {
           </div>
         </section>
         <section>
-          <h2><ShieldCheck size={19}/> Payment method</h2>
-          {user ? <p className="checkout-disclaimer">A pending payment intent will be created. Payment collection is not enabled yet.</p> : <><label className="checkout-payment"><input type="radio" checked={payment==="Cash on Delivery"} onChange={()=>setPayment("Cash on Delivery")}/> Cash on Delivery <span>Demo selection</span></label><label className="checkout-payment disabled"><input type="radio" disabled/> Online payment <span>Payment gateway not connected</span></label></>}
+          <h2><ShieldCheck size={19}/> Checkout mode</h2>
+          {user ? <p className="checkout-disclaimer">Hackathon demo checkout: this creates an unpaid order record only. No payment is collected and inventory is not reserved.</p> : <><label className="checkout-payment"><input type="radio" checked={payment==="Cash on Delivery"} onChange={()=>setPayment("Cash on Delivery")}/> Cash on Delivery <span>Demo selection only</span></label><label className="checkout-payment disabled"><input type="radio" disabled/> Online payment <span>Not part of this hackathon build</span></label></>}
         </section>
-        <button className="button pink checkout-place" type="submit">{user ? "Create order (payment pending)" : "Place demo order"} <ArrowRight size={17}/></button>
-        <p className="checkout-disclaimer">{user ? "The order is created by the backend with stock reservation. Payment remains pending until a verified payment gateway is connected." : "This is a frontend demonstration. Sign in to create an order through the backend."}</p>
+        <button className="button pink checkout-place" type="submit">{user ? "Create demo order" : "Place demo order"} <ArrowRight size={17}/></button>
+        <p className="checkout-disclaimer">This is a prototype order preview. No payment is collected, no shipment is created and inventory is not reserved.</p>
       </form>
       <aside className="checkout-summary panel">
         <h2>Order summary ({rows.length} products)</h2>
@@ -133,7 +133,7 @@ export function Checkout({ cart, setCart, onNotify }) {
           {line.outfitId && <small className="checkout-attribution">Creator: @{line.creatorId || "unknown"} · Outfit: {line.outfitId}</small>}</div>
           <strong>{money(product.price * line.quantity)}</strong>
         </article>)}</div>
-        <div className="checkout-totals"><div><span>MRP</span><b>{money(mrp)}</b></div><div><span>Product discount</span><b className="saving">−{money(mrp-subtotal)}</b></div><div><span>Coupon {couponCode ? "(" + couponCode + ")" : ""}</span><b className="saving">−{money(couponDiscount)}</b></div><div><span>Platform fee</span><b>{money(platformFee)}</b></div><div><span>Delivery</span><b>{delivery ? money(delivery) : "Free"}</b></div><div className="grand"><span>Total payable</span><strong>{money(total)}</strong></div></div>
+        <div className="checkout-totals"><div><span>MRP</span><b>{money(mrp)}</b></div><div><span>Product discount</span><b className="saving">−{money(mrp-subtotal)}</b></div><div><span>Coupon {couponCode ? "(" + couponCode + ")" : ""}</span><b className="saving">−{money(couponDiscount)}</b></div><div><span>Platform fee</span><b>{money(platformFee)}</b></div><div><span>Delivery</span><b>{delivery ? money(delivery) : "Free"}</b></div><div className="grand"><span>Total payable (preview)</span><strong>{money(total)}</strong></div></div>
       </aside>
     </div>
   </main>;
