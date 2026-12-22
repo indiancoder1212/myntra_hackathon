@@ -111,8 +111,8 @@ async def list_products(
             variant_filters.append(ProductVariant.price >= min_price)
         if max_price is not None:
             variant_filters.append(ProductVariant.price <= max_price)
-        if in_stock:
-            variant_filters.append(
+        if in_stock is not None:
+            stock_exists = (
                 select(InventoryStock.id)
                 .where(
                     InventoryStock.variant_id == ProductVariant.id,
@@ -120,6 +120,7 @@ async def list_products(
                 )
                 .exists()
             )
+            variant_filters.append(stock_exists if in_stock else ~stock_exists)
         filters.append(select(ProductVariant.id).where(*variant_filters).exists())
 
     base = select(Product).join(SellerAccount, Product.seller_id == SellerAccount.id)
