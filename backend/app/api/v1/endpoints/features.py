@@ -206,6 +206,17 @@ async def add_cart_item(payload: CartItemIn, user: CurrentUser, db: AsyncSession
     return {"variant_id": variant.id, "quantity": item.quantity}
 
 
+@router.patch("/cart/items/{item_id}")
+async def update_cart_item(item_id: UUID, payload: CartQuantityIn, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    cart = await _active_cart(db, user.id)
+    item = await db.scalar(select(CartItem).where(CartItem.id == item_id, CartItem.cart_id == cart.id).with_for_update())
+    if item is None:
+        raise HTTPException(404, "Cart item not found")
+    item.quantity = payload.quantity
+    await db.commit()
+    return {"id": item.id, "quantity": item.quantity}
+
+
 @router.delete("/cart/items/{item_id}", status_code=204)
 async def remove_cart_item(item_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     cart = await _active_cart(db, user.id)

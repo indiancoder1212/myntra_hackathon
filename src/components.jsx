@@ -1,5 +1,6 @@
 import { ArrowRight, Crown, Heart, House, Layers3, Search, ShoppingBag, UserRound, Truck, RefreshCw, ShieldCheck, Star, Ruler } from "lucide-react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "./AuthContext";
 
 export function Brand() {
   return <Link className="brand" to="/" aria-label="AUDEGENCY home">
@@ -11,6 +12,7 @@ export function Brand() {
 export function Header({ query, setQuery, bagCount }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const submit = event => {
     event.preventDefault();
     navigate(query.trim() ? "/explore?q=" + encodeURIComponent(query.trim()) : "/explore");
@@ -32,7 +34,7 @@ export function Header({ query, setQuery, bagCount }) {
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
         <button className="bag-icon" aria-label="Shopping bag" onClick={() => navigate("/cart")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
         <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
-        <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
+        <button aria-label={user ? "Profile" : "Sign in"} title={user ? "Profile" : "Sign in"} onClick={() => navigate(user ? "/profile" : "/login")}><UserRound/></button>
       </div>
     </div>
     <div className="mobile-header">
@@ -40,7 +42,7 @@ export function Header({ query, setQuery, bagCount }) {
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
         <button className="bag-icon" aria-label="Bag" onClick={() => navigate("/cart")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
         <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
-        <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
+        <button aria-label={user ? "Profile" : "Sign in"} title={user ? "Profile" : "Sign in"} onClick={() => navigate(user ? "/profile" : "/login")}><UserRound/></button>
       </div></div>
       <form className="searchbar mobile-search" onSubmit={submit}>
         <Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products, outfits..." aria-label="Search"/>

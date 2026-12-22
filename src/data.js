@@ -1,5 +1,5 @@
 const photo = (id, w=760) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=85`;
-export const products = [
+export let products = [
  {id:"roadster-hoodie",brand:"Roadster",name:"Men's Hooded Sweatshirt",category:"Tops",occasion:["Casual","Travel"],department:"Men",price:1399,mrp:1999,rating:4.5,reviews:"2.3k",badge:"−30%",image:photo("photo-1556821840-3a63f95609a7"),sizes:["S","M","L","XL"]},
  {id:"libas-kurta",brand:"Libas",name:"Embroidered Kurta Set",category:"Ethnic",occasion:["Ethnic","Festive"],department:"Women",price:1499,mrp:1999,rating:4.4,reviews:"1.8k",badge:"−25%",image:photo("photo-1610030469983-98e550d6193c"),sizes:["S","M","L","XL"]},
  {id:"hm-black-shirt",brand:"H&M",name:"Regular Fit Black Shirt",category:"Tops",occasion:["Party","Office"],department:"Men",price:1799,mrp:2299,rating:4.6,reviews:"4.2k",badge:"Bestseller",image:photo("photo-1598033129183-c4f50c736f10"),sizes:["S","M","L","XL"]},
@@ -28,3 +28,7 @@ export const lookbooks = [
  {title:"Party Edit",subtitle:"Made for the spotlight",image:photo("photo-1539109136881-3be0616acf4b",600),occasion:"Party"},
  {title:"Office Edit",subtitle:"A sharper point of view",image:photo("photo-1591369822096-ffd140ec948f",600),occasion:"Office"}
 ];
+
+export function replaceCatalogProducts(nextProducts) {
+  if (Array.isArray(nextProducts) && nextProducts.length) products = nextProducts;
+}
