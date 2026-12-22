@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
 import { Home, Explore, CategoryPage, ProductDetails } from "./pages";
-import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";\nimport { Cart } from "./Cart";\nimport { OutfitDetails } from "./OutfitDetails";
+import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";
+import { Cart } from "./Cart";
+import { OutfitDetails } from "./OutfitDetails";
 
 export default function App() {
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState([]);
-  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-cart") || "[]"); } catch { return []; } });\n  const bagCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-cart") || "[]"); } catch { return []; } });
+  const bagCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const [toast, setToast] = useState("");
   useEffect(() => {
     if (!toast) return;
@@ -23,7 +26,9 @@ export default function App() {
       <Route path="/" element={<Home favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/category/:category" element={<CategoryPage favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
-      <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>\n      <Route path="/cart" element={<Cart cart={cart} setCart={setCart} favorites={favorites} toggleFavorite={toggleFavorite} onNotify={notify}/>}/>\n      <Route path="/outfit/:outfitId" element={<OutfitDetails onNotify={notify} addToBag={addToBag}/>}/>
+      <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
+      <Route path="/cart" element={<Cart cart={cart} setCart={setCart} favorites={favorites} toggleFavorite={toggleFavorite} onNotify={notify}/>}/>
+      <Route path="/outfit/:outfitId" element={<OutfitDetails onNotify={notify} addToBag={addToBag}/>}/>
       <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
       <Route path="/ai" element={<AIStylist onNotify={notify}/>}/>
