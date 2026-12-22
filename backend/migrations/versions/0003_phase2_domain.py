@@ -152,7 +152,7 @@ def upgrade() -> None:
         sa.CheckConstraint("purpose IN ('order','subscription','outfit_purchase')", name="ck_payment_intents_payment_purpose"),
         sa.CheckConstraint("status IN ('created','pending','succeeded','failed','cancelled')", name="ck_payment_intents_payment_status"),
         sa.CheckConstraint("amount > 0", name="ck_payment_intents_positive_amount"),
-        ))
+    )
     op.create_index("uq_payment_intents_provider_order_id", "payment_intents", ["provider", "provider_order_id"], unique=True)
     op.create_index("uq_payment_intents_provider_payment_id", "payment_intents", ["provider", "provider_payment_id"], unique=True)
     op.create_index("ix_payment_reference", "payment_intents", ["purpose", "reference_id"])
