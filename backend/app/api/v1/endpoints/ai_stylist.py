@@ -25,6 +25,15 @@ class StylistRequest(BaseModel):
     preferred_colors: list[str] = Field(default_factory=list, max_length=8)
 
 
+class StylistVariant(BaseModel):
+    id: UUID
+    sku: str
+    size: str | None
+    color: str | None
+    price: Decimal
+    currency: str
+
+
 class StylistProduct(BaseModel):
     id: UUID
     slug: str
@@ -36,6 +45,7 @@ class StylistProduct(BaseModel):
     price: Decimal | None
     currency: str
     image_url: str | None
+    variants: list[StylistVariant] = Field(default_factory=list)
 
 
 class StylistResponse(BaseModel):
@@ -105,6 +115,17 @@ async def generate_stylist_ideas(
                 price=min(prices) if prices else None,
                 currency=product.variants[0].currency if product.variants else "INR",
                 image_url=image,
+                variants=[
+                    StylistVariant(
+                        id=variant.id,
+                        sku=variant.sku,
+                        size=variant.size,
+                        color=variant.color,
+                        price=variant.price,
+                        currency=variant.currency,
+                    )
+                    for variant in product.variants
+                ],
             )
         )
     return StylistResponse(
