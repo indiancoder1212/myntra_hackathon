@@ -45,10 +45,13 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRem
   };
   const removeSelected = async () => {
     const targets = validItems.filter(line => line.selected !== false);
+    const removedIds = [];
     for (const line of targets) {
-      if (line.serverItemId && onRemoveItem && !(await onRemoveItem(line))) return;
+      if (!line.serverItemId || !onRemoveItem || await onRemoveItem(line)) {
+        removedIds.push(line.lineId);
+      }
     }
-    const ids = new Set(targets.map(line => line.lineId));
+    const ids = new Set(removedIds);
     setCart(old => old.filter(line => !ids.has(line.lineId)));
   };
   const toggleAll = () => setCart(old=>old.map(line=>({...line,selected:!allSelected})));
