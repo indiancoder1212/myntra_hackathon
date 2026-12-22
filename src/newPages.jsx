@@ -449,27 +449,23 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
     setLoading(true);
     setGenerated(false);
     try {
-      const params = new URLSearchParams({ page: "1", page_size: "12", occasion });
-      if (prompt.trim()) params.set("search", prompt.trim().split(/\s+/).slice(0, 5).join(" "));
-      const [page, categories] = await Promise.all([
-        api.get("/catalog/products?" + params.toString(), { auth: false }),
-        api.get("/catalog/categories", { auth: false })
-      ]);
-      const categoryNames = new Map((categories || []).map(item => [item.id, item.name]));
-      const mapped = (page.items || []).map(item => {
-        const variants = item.variants || [];
-        const price = variants.length ? Math.min(...variants.map(variant => Number(variant.price))) : 0;
-        const primary = (item.images || []).find(image => image.is_primary) || item.images?.[0];
-        return { id: item.slug, apiId: item.id, slug: item.slug, brand: item.brand || "AUDEGENCY",
-          name: item.name, category: categoryNames.get(item.category_id) || "All",
-          occasion: item.occasion_tags || [occasion], department: item.gender_target || "Unisex",
-          price, mrp: price, rating: 0, reviews: "Catalog match", badge: null,
-          image: primary?.image_url || "", sizes: [...new Set(variants.map(v => v.size).filter(Boolean))], variants };
-      }).filter(item => item.image);
+      const result = await api.post("/ai/stylist", {
+        prompt: prompt.trim(),
+        occasion,
+        budget_max: null,
+        preferred_colors: []
+      }, { auth: false });
+      const mapped = (result.products || []).map(item => ({
+        id: item.slug, apiId: item.id, slug: item.slug, brand: item.brand || "AUDEGENCY",
+        name: item.name, category: "All", occasion: item.occasion_tags || [occasion],
+        department: "Unisex", price: Number(item.price || 0), mrp: Number(item.price || 0),
+        rating: 0, reviews: result.mode === "ai" ? "AI stylist pick" : "Catalog match",
+        badge: null, image: item.image_url || "", sizes: [], variants: []
+      })).filter(item => item.image);
       setRecommendations(mapped);
-      setSource("backend");
+      setSource(result.mode === "ai" ? "ai" : "backend");
       setGenerated(true);
-      onNotify(mapped.length ? "Catalog-based outfit suggestions are ready." : "No catalog matches found. Try a broader style description.");
+      onNotify(result.explanation || (mapped.length ? "Styling suggestions are ready." : "No catalog matches found."));
     } catch (error) {
       const fallback = products.filter(product => product.occasion.includes(occasion) &&
         (!prompt.trim() || (product.name + " " + product.brand + " " + product.category).toLowerCase().includes(prompt.trim().toLowerCase().split(/\\s+/)[0]))).slice(0, 4);
@@ -485,13 +481,13 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
       <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85" alt="Fashion styling inspiration"/>
     </section>
     <section className="ai-workspace panel">
-      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Suggestions are matched against the live product catalog. Generative AI outfit reasoning is not enabled until an AI provider is configured.</p></div></div>
+      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Describe your occasion and style. Recommendations use only active AUDEGENCY catalog products; AI reasoning activates when a backend provider key is configured.</p></div></div>
       <label className="ai-field-label" htmlFor="ai-style-prompt">Describe your style</label>
       <textarea id="ai-style-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="e.g. A relaxed but polished outfit for a weekend brunch..." rows={4}/>
       <div className="ai-occasion"><b>Occasion</b><div>{["Casual","Office","Party","Ethnic","Travel"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => {setOccasion(item);setGenerated(false);}}>{item}</button>)}</div></div>
       <button className="button dark" disabled={loading} onClick={generateIdeas}><WandSparkles size={16}/> {loading ? "Finding matches…" : "Find outfit ideas"}</button>
     </section>
-    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={(prompt.trim() || "A few pieces to start building your look.") + (source === "backend" ? " · Live catalog matches" : " · Preview catalog")}/>{recommendations.length ? <div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div> : <div className="empty-inline"><b>No matching products found</b><span>Try a different occasion or a broader description.</span></div>}</section>}
+    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={(prompt.trim() || "A few pieces to start building your look.") + (source === "ai" ? " · AI stylist recommendations" : source === "backend" ? " · Live catalog matches" : " · Preview catalog")}/>{recommendations.length ? <div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div> : <div className="empty-inline"><b>No matching products found</b><span>Try a different occasion or a broader description.</span></div>}</section>}
   </div>;
 }
 

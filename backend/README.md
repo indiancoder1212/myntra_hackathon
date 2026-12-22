@@ -32,28 +32,33 @@ On Windows PowerShell, use `Copy-Item .env.example .env` if `cp` is unavailable.
 
 ## Implemented API areas
 
-- Authentication: register, login, refresh, logout, current user.
+- Authentication: register, login, refresh-token rotation, logout, current user.
 - Catalog: categories, paginated product search and filters, product detail.
+- Styling: deterministic catalog-based stylist recommendations; no external AI key or provider call.
 - Profile and addresses: read/update profile; address create/list/update/delete with ownership checks.
-- Cart and wishlist: add/remove items and read current user collections.
-- Orders: checkout from cart with address ownership validation, stock availability checks and reservation, order history/detail.
-- Style Studio: create outfits, add catalog items, publish outfits.
-- Community: publish posts, like/unlike, comment, public feed.
-- Creator Studio: apply for creator status and read creator ledger/dashboard.
-- Smart Fit: save fit profiles and generate transparent size-match baseline suggestions.
+- Cart and wishlist: add/update/remove items and read current user collections.
+- Orders: checkout creates an unpaid order and internal payment-intent record; stock is checked but not reserved until a verified payment workflow exists.
+- Style Studio: create, edit and delete drafts; add catalog items; publish; read outfit details.
+- Community: feed, create posts, like/unlike, comment/list/delete comments, save posts, follow/unfollow users.
+- Creator Studio: creator application, dashboard, creator ledger and owned outfits.
+- Smart Fit: create/update/delete fit profiles and generate transparent size-match baseline suggestions.
 - Subscriptions: list active plans and create pending subscription/payment-intent records.
 - Notifications: list notifications and mark them read.
 
-All user-owned resources are scoped to the authenticated user. The API does not trust client-submitted prices during checkout; prices are read from active product variants.
+All user-owned resources are scoped to the authenticated user. Checkout does not trust client-submitted prices; it reads active variant prices from the database.
 
-## Important integration boundaries
+## Integration boundaries
 
-The current payment endpoints create internal Razorpay-oriented payment-intent records only. They do not create a Razorpay order, collect money, verify a Razorpay webhook, activate subscription entitlements, or execute creator payouts. Those operations must only be enabled after provider credentials are configured, webhook signatures are verified against the raw request body, events are processed idempotently, and test-mode end-to-end checks pass.
+The payment endpoints currently create internal pending records only. They do not create Razorpay orders, collect money, verify webhooks, activate subscriptions, complete paid outfit purchases, or execute creator payouts. These actions must only be enabled after provider credentials are configured, webhook signatures are verified against the raw request body, events are processed idempotently, and end-to-end payment tests pass.
 
-Smart Fit currently provides a transparent size-match baseline, not a trained AI/ML model or a guaranteed fit prediction. Product size charts and seller-specific fit data are still authoritative.
+Media URLs are stored as references; an object-storage upload/signing integration is not included. Email verification, password-reset delivery, external seller onboarding, and production moderation tooling also require external service or admin workflows.
 
-Community moderation currently has the underlying schema but does not yet include an admin review queue, reporting workflow, or automated content moderation. Do not describe these as implemented.
+Smart Fit currently provides a transparent size-match baseline, not a trained AI/ML model or guaranteed fit prediction. Product size charts and seller-specific fit data remain authoritative.
 
-## Database and quality checks
+## Production security
 
-Run migrations from `backend` with `alembic upgrade head`. Review generated migrations before applying them. Run `ruff check app tests` and `pytest`. Do not commit `.env`, credentials, or payment secrets. Production must use a unique JWT secret and production database credentials.
+Production startup rejects the development JWT secret, short JWT secrets, wildcard CORS origins, and debug mode. Set a unique random `JWT_SECRET_KEY`, production database credentials, and exact frontend origins in the deployment environment. Never commit `.env` or provider secrets.
+
+## Quality checks
+
+Run migrations from `backend` with `alembic upgrade head`. Run `ruff check app tests` and `pytest`. Review generated migrations before applying them.

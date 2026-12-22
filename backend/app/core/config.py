@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +27,20 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "development-only-change-this-secret-before-deployment"
     access_token_expire_minutes: int = 20
     refresh_token_expire_days: int = 30
+
+    @model_validator(mode="after")
+    def validate_production_security(self):
+        if self.environment.casefold() == "production":
+            if (
+                self.jwt_secret_key == "development-only-change-this-secret-before-deployment"
+                or len(self.jwt_secret_key) < 32
+            ):
+                raise ValueError("Production requires a unique JWT_SECRET_KEY of at least 32 characters")
+            if "*" in self.cors_origins:
+                raise ValueError("Production CORS_ORIGINS cannot contain wildcard origins")
+            if self.debug:
+                raise ValueError("DEBUG must be false in production")
+        return self
 
 
 @lru_cache
