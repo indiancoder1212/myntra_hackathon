@@ -81,7 +81,7 @@ export function OutfitDetails({ onNotify, addToBag }) {
   } : serverData);
   const items = useMemo(() => serverProducts.length ? serverProducts : (data?.ids || []).map(id => products.find(product => product.id === id)).filter(Boolean), [data, serverProducts]);
   const [selected, setSelected] = useState(() => data?.ids || []);
-  useEffect(() => { setSelected(data?.ids || []); }, [outfitId, data]);
+  useEffect(() => { setSelected(data?.ids || []); }, [outfitId, serverData]);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
