@@ -19,3 +19,11 @@ def test_liveness_does_not_require_database() -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_readiness_confirms_database_connection() -> None:
+    with TestClient(app) as client:
+        response = client.get("/api/v1/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "database": "connected"}
