@@ -19,9 +19,9 @@ from app.db.session import get_db_session
 from app.models import (
     Address, Cart, CartItem, CreatorLedgerEntry, CreatorProfile, FitProfile,
     FitRecommendation, InventoryStock, Notification, Order, OrderItem, Outfit,
-    OutfitItem, PaymentIntent, Post, PostComment, PostLike, Product,
-    ProductVariant, SellerAccount, Subscription, SubscriptionPlan, User, UserFollow, UserProfile,
-    PostSave, Wishlist, WishlistItem,
+    OutfitItem, PaymentIntent, Post, PostComment, PostLike, PostSave, Product,
+    ProductVariant, SellerAccount, Subscription, SubscriptionPlan, User, UserFollow,
+    UserProfile, Wishlist, WishlistItem,
 )
 
 router = APIRouter()
@@ -529,7 +529,7 @@ async def saved_posts(user: CurrentUser, db: AsyncSession = Depends(get_db_sessi
 async def toggle_follow(target_user_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     if target_user_id == user.id:
         raise HTTPException(422, "You cannot follow your own account")
-    target = await db.scalar(select(UserProfile.user_id).where(UserProfile.user_id == target_user_id))
+    target = await db.scalar(select(User.id).where(User.id == target_user_id, User.is_active.is_(True)))
     if target is None:
         raise HTTPException(404, "User not found")
     follow = await db.get(UserFollow, {"follower_user_id": user.id, "followed_user_id": target_user_id})
@@ -586,7 +586,11 @@ async def creator_apply(payload: CreatorIn, user: CurrentUser, db: AsyncSession 
         raise HTTPException(409, "Creator profile already exists")
     creator = CreatorProfile(user_id=user.id, handle=payload.handle.lower(), bio=payload.bio, status="pending")
     db.add(creator)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(409, "This creator handle is already in use") from None
     return {"user_id": creator.user_id, "handle": creator.handle, "status": creator.status}
 
 
