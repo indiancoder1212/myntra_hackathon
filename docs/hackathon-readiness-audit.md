@@ -170,3 +170,43 @@ The frontend CI install reported two npm dependency advisories (one moderate and
 - [ ] Catalog, cart, wishlist, Style Studio and community flows work with seeded active catalog data.
 - [ ] Checkout is clearly labelled as an unpaid demo order.
 - [ ] No UI or documentation claims that payment, inventory reservation, creator payout or AI inference is active unless it actually is.
+
+
+## Sixth audit pass — database-backed end-to-end journey
+
+### Scope and test coverage added
+
+Added `backend/tests/test_hackathon_e2e.py`, an integration test that runs against the PostgreSQL service after the CI migration step. The test creates uniquely named seller, category, product, variant and inventory fixtures, then exercises the API through an ASGI HTTP client.
+
+The covered journey is:
+
+1. Register a customer and authenticate with the issued access token.
+2. Find the seeded product through the public catalog API.
+3. Add a real product variant to the account cart and verify its quantity.
+4. Save the product to the account wishlist and verify it is returned.
+5. Create a shipping address and create an unpaid pending order from the cart.
+6. Verify the order appears in account order history and the converted cart is empty.
+7. Create an outfit draft, add a catalog product, publish it and verify published outfits cannot be edited.
+8. Create a community post linked to the published outfit; add and list a comment; like and save the post; verify the liked and saved collections.
+9. Register a second account and verify it cannot read the first account's order.
+10. Verify refresh-token rotation, rejection of the old refresh token, and refresh-token revocation on logout.
+
+### CI changes
+
+- Added `pytest-asyncio` to the backend test dependencies.
+- Configured pytest's asyncio mode.
+- The existing backend workflow already starts PostgreSQL, waits for its health check, applies Alembic migrations and checks migration/model parity before running pytest. The new journey test therefore runs against a migrated PostgreSQL database in CI rather than a mocked repository.
+
+### Verification status
+
+The integration test has been added to the audit branch. Its actual pass/fail result must be taken from the GitHub Actions run for this branch/PR; source inspection alone is not treated as a successful runtime test.
+
+### Docker Compose review confirmation
+
+The current `docker-compose.yml` was re-read during this pass. It contains a PostgreSQL 17 Alpine service, requires a root `.env` password instead of silently choosing a password, binds the published database port to `127.0.0.1`, persists data in the named `audegency_postgres_data` volume, and uses a database/user-aware `pg_isready` health check with a start period, retry interval and bounded timeout. Compose validation is separately enforced by `.github/workflows/compose-check.yml` using the checked-in development example environment file.
+
+### Boundaries retained
+
+- Checkout remains an unpaid pending-order demonstration. The test verifies that payment is not collected; no payment-provider integration was added.
+- Inventory is checked for availability but is not reserved.
+- This test does not establish production readiness, payment correctness, browser-level UI correctness, media upload behavior, or full creator revenue/payout functionality.
