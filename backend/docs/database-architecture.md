@@ -263,3 +263,17 @@ For each stage: implement SQLAlchemy models, register model modules with Alembic
 ## 12. Out of scope for the first database release
 
 Search indexing, recommendation analytics/event warehouse, inventory reservation/warehouse transfers, returns/refunds workflow, coupons, moderation audit trails and creator payout tax documents. Add these when product requirements and integrations are confirmed.
+
+
+---
+
+## Confirmed Phase 2 decisions
+
+- Razorpay is the initial payment provider. Provider fields remain generic so another gateway can be added. Store provider references only; never store card numbers, CVVs, UPI PINs, bank passwords or other payment credentials.
+- Creator earnings come from completed one-time purchases of creator-created outfits. The creator ledger records receivables; effective-dated creator revenue-share rules keep the percentage configurable; payout items allocate ledger entries to payouts.
+- Inventory locations distinguish platform-owned stock from external-seller stock. Product listings are owned by seller accounts and variant stock is tracked per location.
+- Platform-curated outfits can be free. User-created outfits can be subscription-gated or individually purchased. Access checks must validate an active entitlement or a completed purchase in the service layer.
+- Payment intents carry a purpose and business reference. Webhook event IDs are unique per provider for idempotent processing. Verify Razorpay webhook signatures before fulfilling an order, unlocking an outfit or crediting a creator.
+- Order lines and shipping details are snapshots so later catalog or address edits do not rewrite transaction history.
+
+The implementation is delivered in Alembic revisions 0003 and 0004. Apply with `alembic upgrade head` from the backend directory. This milestone establishes the database schema; payment API calls, webhook endpoints, order fulfilment and creator payout execution are later integration work. Create payment amounts server-side from database totals and use Razorpay test mode during development. Payment/payout accounts must be operated by an eligible adult or registered business wherever provider rules require it. Fit measurements should be treated as sensitive profile data and access restricted.

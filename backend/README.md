@@ -73,3 +73,10 @@ Copy `.env.example` to `.env`. Default database credentials are for local develo
 From `backend`, run `ruff check app tests` and `pytest`. GitHub Actions runs both checks for backend changes.
 
 Phase 1 intentionally adds infrastructure only. User, product, cart, order, outfit, community, creator, fit, AI and subscription tables/services will be designed in their respective milestones.
+
+
+## Phase 2 database schema
+
+The Phase 2 branch adds SQLAlchemy models and Alembic migrations for the product catalog, seller accounts, platform and seller inventory, carts, wishlists, orders, Razorpay-ready payment intents and webhook records, refunds, outfits, creator purchases and earnings, creator payouts, subscriptions and entitlements, community interactions, Smart Fit profiles and notifications.
+
+Apply the schema from `backend` with `alembic upgrade head`. Run `pytest` and `ruff check app tests` to validate the backend. This milestone creates the data layer only; payment API calls, webhook routes, order fulfilment and payout execution are not enabled yet. Use gateway test mode during later integration and never commit secrets.
