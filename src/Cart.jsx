@@ -2,12 +2,14 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Check, ChevronDown, Heart, Info, Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck, RefreshCw } from "lucide-react";
 import { products } from "./data";
+import { useAuth } from "./AuthContext";
 import "./cart.css";
 
 const money = value => new Intl.NumberFormat("en-IN", { style:"currency", currency:"INR", maximumFractionDigits:0 }).format(value);
 
 export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRemoveItem, onUpdateItem }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [couponOpen, setCouponOpen] = useState(false);
   const [coupon, setCoupon] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
@@ -17,9 +19,9 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRem
   const itemTotal = selected.reduce((sum,line) => sum + products.find(p=>p.id===line.productId).price * line.quantity,0);
   const mrpTotal = selected.reduce((sum,line) => sum + products.find(p=>p.id===line.productId).mrp * line.quantity,0);
   const discount = mrpTotal-itemTotal;
-  const couponDiscount = appliedCoupon === "STYLE10" ? Math.min(Math.round(itemTotal*.1),500) : 0;
-  const delivery = itemTotal >= 999 || itemTotal === 0 ? 0 : 49;
-  const platformFee = selected.length ? 19 : 0;
+  const couponDiscount = !user && appliedCoupon === "STYLE10" ? Math.min(Math.round(itemTotal*.1),500) : 0;
+  const delivery = user ? 0 : (itemTotal >= 999 || itemTotal === 0 ? 0 : 49);
+  const platformFee = user ? 0 : (selected.length ? 19 : 0);
   const total = Math.max(0,itemTotal-couponDiscount+delivery+platformFee);
   const allSelected = validItems.length>0 && validItems.every(line=>line.selected!==false);
   const grouped = useMemo(() => {
@@ -56,6 +58,7 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRem
   };
   const toggleAll = () => setCart(old=>old.map(line=>({...line,selected:!allSelected})));
   const applyCoupon = () => {
+    if (user) { setAppliedCoupon(""); onNotify("Coupons are preview-only and are not applied to account orders in this demo."); return; }
     const code=coupon.trim().toUpperCase();
     if(code==="STYLE10"){setAppliedCoupon(code);onNotify("STYLE10 applied — 10% off eligible items.");}
     else onNotify("That coupon code isn't valid in this demo.");
@@ -69,11 +72,11 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRem
       <div className="cart-layout">
         <section className="cart-left-column">
           <div className="cart-items-card">
-            <div className="cart-select-all"><label><input type="checkbox" checked={allSelected} onChange={toggleAll}/> <b>Select All</b></label><button onClick={removeSelected}><Trash2 size={17}/> Remove Selected</button></div>
+            <div className="cart-select-all"><label><input type="checkbox" checked={allSelected} onChange={toggleAll} disabled={Boolean(user)}/> <b>Select All</b></label><button onClick={removeSelected}><Trash2 size={17}/> Remove Selected</button></div>
             {validItems.map(line=>{
               const product=products.find(p=>p.id===line.productId);
               return <article className={"cart-line "+(line.selected===false?"unselected":"")} key={line.lineId}>
-                <label className="cart-check"><input type="checkbox" checked={line.selected!==false} onChange={e=>update(line.lineId,{selected:e.target.checked})}/></label>
+                <label className="cart-check"><input type="checkbox" checked={line.selected!==false} onChange={e=>update(line.lineId,{selected:e.target.checked})} disabled={Boolean(user)}/></label>
                 <Link className="cart-product-image" to={"/product/"+product.id}><img src={product.image} alt={product.name}/></Link>
                 <div className="cart-product-copy">
                   <b>{product.brand}</b><Link to={"/product/"+product.id}>{product.name}</Link>
@@ -103,9 +106,8 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRem
             <div><span>Delivery</span><b className={delivery===0?"cart-green":""}>{delivery===0?"Free":money(delivery)}</b></div>
             <div className="cart-total"><b>Total Amount</b><strong>{money(total)}</strong></div>
             {discount+couponDiscount>0&&<div className="cart-savings"><Tag size={16}/> You save {money(discount+couponDiscount)}</div>}
-            <button className="button pink cart-checkout" disabled={!selected.length} onClick={()=>navigate("/checkout" + (appliedCoupon ? "?coupon=" + encodeURIComponent(appliedCoupon) : ""))}>Proceed to Checkout <ArrowRight size={17}/></button>
-            <button className="cart-coupon-toggle" onClick={()=>setCouponOpen(!couponOpen)}><Tag size={17}/> Apply Coupon <ChevronDown size={16}/></button>
-            {couponOpen&&<div className="cart-coupon-form"><input value={coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Enter coupon code"/><button onClick={applyCoupon}>Apply</button><small>Try STYLE10 for 10% off (up to ₹500).</small></div>}
+            <button className="button pink cart-checkout" disabled={!selected.length || (Boolean(user) && !allSelected)} onClick={()=>navigate("/checkout" + (appliedCoupon ? "?coupon=" + encodeURIComponent(appliedCoupon) : ""))}>Proceed to Checkout <ArrowRight size={17}/></button>
+            {user ? <small className="cart-fee-note">Coupon codes are preview-only in this account checkout demo.</small> : <><button className="cart-coupon-toggle" onClick={()=>setCouponOpen(!couponOpen)}><Tag size={17}/> Apply Coupon <ChevronDown size={16}/></button>{couponOpen&&<div className="cart-coupon-form"><input value={coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Enter coupon code"/><button onClick={applyCoupon}>Apply</button><small>Try STYLE10 for 10% off (up to ₹500).</small></div>}</> }
           </div></section>
           <section className="cart-promises"><div><Truck/><span><b>Free Delivery</b><small>On orders above ₹999</small></span></div><div><RefreshCw/><span><b>Easy Returns</b><small>Within 7 days, subject to policy</small></span></div><div><ShieldCheck/><span><b>Secure Payment</b><small>Payment integration pending</small></span></div><div><Check/><span><b>Genuine Products</b><small>From verified brand listings</small></span></div></section>
         </aside>

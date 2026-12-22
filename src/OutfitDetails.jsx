@@ -95,10 +95,12 @@ export function OutfitDetails({ onNotify, addToBag }) {
   const original = chosenItems.reduce((sum, item) => sum + item.mrp, 0);
   const toggleItem = id => setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const editLook = () => navigate("/studio?look=" + encodeURIComponent(selected.join(",")));
-  const addEntireOutfit = () => {
+  const addEntireOutfit = async () => {
     if (!chosenItems.length) return onNotify("Select at least one available item first.");
-    chosenItems.forEach(item => addToBag(item, { creatorId: data.creator, outfitId, outfitTitle: data.title, size: item.sizes?.find(size => size === "M") || item.sizes?.[0] || "", color: "As shown", quantity: 1 }));
-    onNotify("Selected outfit items added individually. Creator and outfit references are attached to each cart line.");
+    const results = await Promise.all(chosenItems.map(item => addToBag(item, { creatorId: data.creator, outfitId, outfitTitle: data.title, size: item.sizes?.find(size => size === "M") || item.sizes?.[0] || "", color: "As shown", quantity: 1 })));
+    const added = results.filter(Boolean).length;
+    if (added === chosenItems.length) onNotify("All selected outfit items were added to your bag.");
+    else onNotify(added ? `${added} of ${chosenItems.length} outfit items were added. Check unavailable variants.` : "No outfit items could be added. Check available sizes and variants.");
   };
   const share = async () => {
     const url = window.location.href;
