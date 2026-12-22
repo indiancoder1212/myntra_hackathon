@@ -166,8 +166,8 @@ export function CreatorStudio({ onNotify }) {
   const [activeTab, setActiveTab] = useState("Published");
   const [period, setPeriod] = useState("Last 6 months");
   const [showPayout, setShowPayout] = useState(false);
-  const [payoutAmount, setPayoutAmount] = useState("7420");
-  const [bankVerified, setBankVerified] = useState(true);
+  const [payoutAmount, setPayoutAmount] = useState("0");
+  const [bankVerified, setBankVerified] = useState(false);
   const [selectedLook, setSelectedLook] = useState(null);
   const [creatorName] = useState("stylewitharjun");
   const [creatorBio, setCreatorBio] = useState("Everyday looks, elevated. ✨");
@@ -187,12 +187,13 @@ export function CreatorStudio({ onNotify }) {
       <div className="creator-profile-stat"><b>{looks.filter(x=>x.status==="Published").length+24}</b><span>Published Looks</span></div><div className="creator-profile-stat"><b>12.4K</b><span>Followers</span></div><div className="creator-profile-stat"><b>{(totals.saves+74800).toLocaleString("en-IN")}</b><span>Total Saves</span></div>
       <button className="button light small creator-edit-bio" onClick={()=>setEditingBio(v=>!v)}><Pencil size={13}/> Edit Bio</button>
     </section>
+    <p className="creator-demo-note">Demo dashboard: sample views and purchases are illustrative. Earnings and payouts remain unavailable until verified, paid orders and return/refund adjustments are connected.</p>
     <section className="creator-metric-grid">
-      <article className="creator-metric panel"><Wallet/><span>Total Earnings</span><b>₹24,860</b><small className="positive">↗ 18% this month</small></article>
-      <article className="creator-metric panel"><ShoppingBag/><span>Outfit Purchases</span><b>327</b><small className="positive">↗ 21% this month</small></article>
+      <article className="creator-metric panel"><Wallet/><span>Demo Earnings</span><b>₹0</b><small className="positive">↗ 18% this month</small></article>
+      <article className="creator-metric panel"><ShoppingBag/><span>Demo Purchases</span><b>{totals.purchases.toLocaleString("en-IN")}</b><small className="positive">↗ 21% this month</small></article>
       <article className="creator-metric panel"><Eye/><span>Total Views</span><b>{(totals.views+3245100-totals.views).toLocaleString("en-IN")}</b><small className="positive">↗ 36% this month</small></article>
       <article className="creator-metric panel"><Heart/><span>Total Saves</span><b>{(totals.saves+12480-totals.saves).toLocaleString("en-IN")}</b><small className="positive">↗ 28% this month</small></article>
-      <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>₹7,420</b><button className="button pink small" onClick={()=>setShowPayout(true)}>Withdraw Earnings</button></article>
+      <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>₹0</b><button className="button pink small" onClick={()=>setShowPayout(true)}>Request Payout</button></article>
     </section>
     <div className="creator-dashboard-grid">
       <section className="creator-looks-panel panel">
@@ -202,7 +203,7 @@ export function CreatorStudio({ onNotify }) {
       </section>
       <aside className="creator-side-stack">
         <section className="creator-chart panel"><div className="creator-section-heading"><div><h2>Earnings Overview</h2><p>Creator revenue over time</p></div><select value={period} onChange={e=>setPeriod(e.target.value)} aria-label="Earnings chart period"><option>Last 6 months</option><option>Last 3 months</option><option>Last 30 days</option></select></div><div className="creator-chart-area"><div className="creator-chart-y"><span>₹30K</span><span>₹20K</span><span>₹10K</span><span>₹0</span></div><div className="creator-bars">{chartValues.map((v,i)=><div key={i}><span style={{height:(v/30*100)+"%"}}/><small>{["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</small></div>)}</div></div><div className="creator-chart-foot"><span><i/> Earnings after eligible order adjustments</span><b>₹24,860</b></div></section>
-        <section className="creator-payout panel"><div className="creator-section-heading"><div><h2>Payout & Account</h2><p>Payment destination and schedule</p></div><CreditCard/></div><div className="creator-payout-row"><CreditCard/><span><b>HDFC Bank ···· 4821</b><small>{bankVerified?"Verified account":"Verification pending"}</small></span><BadgeCheck className={bankVerified?"verified":""}/></div><div className="creator-payout-row"><CalendarDays/><span><b>Next payout: 31 Dec 2026</b><small>Subject to eligible balance and review</small></span></div><button className="creator-text-button" onClick={()=>{setBankVerified(false);onNotify("Bank detail changes require secure account verification.");}}>Manage payout details <ArrowRight size={13}/></button></section>
+        <section className="creator-payout panel"><div className="creator-section-heading"><div><h2>Payout & Account</h2><p>Payment destination and schedule</p></div><CreditCard/></div><div className="creator-payout-row"><CreditCard/><span><b>{bankVerified?"Verified payout account":"No payout account connected"}</b><small>{bankVerified?"Verified account":"Connect and verify payout details in a secure account flow"}</small></span><BadgeCheck className={bankVerified?"verified":""}/></div><div className="creator-payout-row"><CalendarDays/><span><b>Payout schedule unavailable</b><small>Shown after secure payout setup and eligible earnings</small></span></div><button className="creator-text-button" onClick={()=>{setBankVerified(false);onNotify("Bank detail changes require secure account verification.");}}>Manage payout details <ArrowRight size={13}/></button></section>
       </aside>
     </div>
     <section className="creator-insights-grid">
