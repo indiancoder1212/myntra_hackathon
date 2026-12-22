@@ -6,7 +6,9 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Category, Product, ProductImage, ProductVariant, SellerAccount
+from app.models import (
+    Category, InventoryStock, Product, ProductImage, ProductVariant, SellerAccount,
+)
 from app.schemas.catalog import (
     CategoryRead,
     ProductImageRead,
@@ -81,6 +83,7 @@ async def list_products(
     size: str | None = None,
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
+    in_stock: bool | None = None,
 ) -> tuple[list[ProductRead], int]:
     filters = [
         Product.is_active.is_(True),
@@ -97,7 +100,7 @@ async def list_products(
         filters.append(Product.category_id == category_id)
     if occasion:
         filters.append(Product.occasion_tags.contains([occasion]))
-    if any(value is not None for value in (size, min_price, max_price)):
+    if any(value is not None for value in (size, min_price, max_price, in_stock)):
         variant_filters = [
             ProductVariant.product_id == Product.id,
             ProductVariant.is_active.is_(True),
@@ -108,6 +111,15 @@ async def list_products(
             variant_filters.append(ProductVariant.price >= min_price)
         if max_price is not None:
             variant_filters.append(ProductVariant.price <= max_price)
+        if in_stock:
+            variant_filters.append(
+                select(InventoryStock.id)
+                .where(
+                    InventoryStock.variant_id == ProductVariant.id,
+                    InventoryStock.quantity_available > InventoryStock.quantity_reserved,
+                )
+                .exists()
+            )
         filters.append(select(ProductVariant.id).where(*variant_filters).exists())
 
     base = select(Product).join(SellerAccount, Product.seller_id == SellerAccount.id)

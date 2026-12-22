@@ -32,6 +32,7 @@ async def products(
     size: Annotated[str | None, Query(max_length=30)] = None,
     min_price: Annotated[Decimal | None, Query(ge=0)] = None,
     max_price: Annotated[Decimal | None, Query(ge=0)] = None,
+    in_stock: bool | None = None,
 ) -> ProductPage:
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(
@@ -49,6 +50,7 @@ async def products(
         size=size,
         min_price=min_price,
         max_price=max_price,
+        in_stock=in_stock,
     )
     return ProductPage(
         items=items,
