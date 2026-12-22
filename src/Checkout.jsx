@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, MapPin, Package, ShieldCheck } from "lucide-react";
 import { products } from "./data";
 
@@ -7,6 +7,8 @@ const money = value => new Intl.NumberFormat("en-IN", { style:"currency", curren
 
 export function Checkout({ cart, setCart, onNotify }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const couponCode = searchParams.get("coupon") || "";
   const [address, setAddress] = useState({ name:"", phone:"", line1:"", city:"", state:"", pincode:"" });
   const [payment, setPayment] = useState("Cash on Delivery");
   const [placed, setPlaced] = useState(false);
@@ -15,7 +17,9 @@ export function Checkout({ cart, setCart, onNotify }) {
   const subtotal = rows.reduce((sum, row) => sum + row.product.price * row.line.quantity, 0);
   const mrp = rows.reduce((sum, row) => sum + row.product.mrp * row.line.quantity, 0);
   const delivery = subtotal >= 999 || subtotal === 0 ? 0 : 49;
-  const total = subtotal + delivery;
+  const couponDiscount = couponCode === "STYLE10" ? Math.min(Math.round(subtotal * 0.1), 500) : 0;
+  const platformFee = rows.length ? 19 : 0;
+  const total = Math.max(0, subtotal - couponDiscount + delivery + platformFee);
   const update = (key, value) => setAddress(current => ({ ...current, [key]: value }));
   const submit = event => {
     event.preventDefault();
@@ -28,6 +32,9 @@ export function Checkout({ cart, setCart, onNotify }) {
       paymentMethod: payment,
       subtotal,
       delivery,
+      couponCode: couponCode || null,
+      couponDiscount,
+      platformFee,
       total,
       items: rows.map(({line, product}) => ({
         productId: product.id, productName: product.name, brand: product.brand,
@@ -97,7 +104,7 @@ export function Checkout({ cart, setCart, onNotify }) {
           {line.outfitId && <small className="checkout-attribution">Creator: @{line.creatorId || "unknown"} · Outfit: {line.outfitId}</small>}</div>
           <strong>{money(product.price * line.quantity)}</strong>
         </article>)}</div>
-        <div className="checkout-totals"><div><span>MRP</span><b>{money(mrp)}</b></div><div><span>Product discount</span><b className="saving">−{money(mrp-subtotal)}</b></div><div><span>Delivery</span><b>{delivery ? money(delivery) : "Free"}</b></div><div className="grand"><span>Total payable</span><strong>{money(total)}</strong></div></div>
+        <div className="checkout-totals"><div><span>MRP</span><b>{money(mrp)}</b></div><div><span>Product discount</span><b className="saving">−{money(mrp-subtotal)}</b></div><div><span>Coupon {couponCode ? "(" + couponCode + ")" : ""}</span><b className="saving">−{money(couponDiscount)}</b></div><div><span>Platform fee</span><b>{money(platformFee)}</b></div><div><span>Delivery</span><b>{delivery ? money(delivery) : "Free"}</b></div><div className="grand"><span>Total payable</span><strong>{money(total)}</strong></div></div>
       </aside>
     </div>
   </main>;
