@@ -570,10 +570,17 @@ async def toggle_follow(target_user_id: UUID, user: CurrentUser, db: AsyncSessio
 
 @router.get("/community/following")
 async def following_users(user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
-    rows = await db.scalars(select(UserProfile).join(
-        UserFollow, UserFollow.followed_user_id == UserProfile.user_id
-    ).where(UserFollow.follower_user_id == user.id).order_by(UserProfile.username.asc()))
-    return rows.all()
+    rows = await db.execute(
+        select(User.id, UserProfile.username, UserProfile.display_name)
+        .join(UserFollow, UserFollow.followed_user_id == User.id)
+        .outerjoin(UserProfile, UserProfile.user_id == User.id)
+        .where(UserFollow.follower_user_id == user.id)
+        .order_by(UserProfile.username.asc().nulls_last(), User.id.asc())
+    )
+    return [
+        {"user_id": row.id, "username": row.username, "display_name": row.display_name}
+        for row in rows
+    ]
 
 
 @router.post("/community/posts/{post_id}/like")
