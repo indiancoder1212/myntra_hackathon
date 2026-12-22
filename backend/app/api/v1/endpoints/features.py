@@ -51,6 +51,10 @@ class CartItemIn(BaseModel):
     quantity: int = Field(ge=1, le=20)
 
 
+class CartQuantityIn(BaseModel):
+    quantity: int = Field(ge=1, le=20)
+
+
 class CheckoutIn(BaseModel):
     address_id: UUID
 
