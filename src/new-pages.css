@@ -32,3 +32,14 @@
 @media(max-width:650px){.creator-page{padding:12px 12px 30px}.creator-page-heading{align-items:flex-start;flex-direction:column}.creator-page-heading .button{width:100%;justify-content:center}.creator-profile-card{display:grid;grid-template-columns:58px 1fr;gap:9px;padding:12px}.creator-profile-card>img{width:55px;height:55px}.creator-profile-copy{min-width:0}.creator-profile-copy h2{font-size:14px}.creator-profile-stat{min-width:0;padding:8px 4px;border-left:0;border-top:1px solid #eee7ef;text-align:center}.creator-profile-stat b{font-size:16px}.creator-profile-stat span{font-size:8px}.creator-edit-bio{grid-column:2;grid-row:1;justify-self:end}.creator-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.creator-metric{padding:10px}.creator-metric>b{font-size:18px}.creator-balance{grid-column:1/-1;grid-template-columns:25px 1fr;align-items:center}.creator-balance .button{grid-column:1/-1}.creator-side-stack{grid-template-columns:1fr}.creator-look-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.creator-look-image{height:155px}.creator-look-info>div span{font-size:7px}.creator-insights-grid{grid-template-columns:1fr}.creator-section-heading h2{font-size:12px}.creator-section-heading p{font-size:8px}}
 
 .creator-demo-note{margin:0 0 12px;padding:10px 13px;border:1px solid #f0d7e5;border-radius:10px;background:#fff7fb;color:#72556a;font-size:11px;line-height:1.5}
+
+.profile-orders-list{display:grid;gap:12px}
+.profile-orders-list>article{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.profile-order-heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.profile-order-heading>b{font-size:12px}
+.profile-order-heading>span{font-size:10px;color:var(--muted)}
+.profile-order-heading>strong{margin-left:auto;font-size:14px}
+.profile-orders-list>article>small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.profile-order-items{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.profile-order-items>div{display:grid;gap:3px;font-size:10px}
+.profile-order-items>div>small{color:var(--pink-dark);font-size:9px}
