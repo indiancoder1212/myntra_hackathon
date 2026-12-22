@@ -327,7 +327,8 @@ export function Profile({ favorites = [], onNotify }) {
   const [draftName, setDraftName] = useState(displayName);
   const [studioDrafts] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-studio-drafts") || "[]"); } catch { return []; } });
   const [publishedLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]"); } catch { return []; } });
-  const tabs = ["Overview","My Outfits","Saved","Wishlist","Lookbooks","Achievements"];
+  const [orders] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-orders") || "[]"); } catch { return []; } });
+  const tabs = ["Overview","My Outfits","Saved","Wishlist","Lookbooks","Orders","Achievements"];
   const accountLinks = ["Profile","My Orders","Wishlist","Saved Outfits","Lookbooks","Settings","Help & Support","Logout"];
   const wishlistProducts = products.filter(product => favorites.includes(product.id));
   return <div className="content new-page profile-page">
@@ -341,7 +342,8 @@ export function Profile({ favorites = [], onNotify }) {
       <aside className="profile-sidebar panel">
         <h3>My Account</h3>
         {accountLinks.map((item, i) => <button key={item} className={item === "Profile" ? "active" : ""} onClick={() => {
-          if (item === "Wishlist") setActiveTab("Wishlist");
+          if (item === "My Orders") setActiveTab("Orders");
+          else if (item === "Wishlist") setActiveTab("Wishlist");
           else if (item === "Saved Outfits") setActiveTab("Saved");
           else if (item === "Lookbooks") setActiveTab("Lookbooks");
           else onNotify(item + " settings will be available with account services");
@@ -362,6 +364,7 @@ export function Profile({ favorites = [], onNotify }) {
         {activeTab === "Saved" && <section className="panel profile-tab-panel"><SectionHeading title="Saved Collections" subtitle="Your saved outfit drafts"/>{studioDrafts.length ? <div className="profile-look-grid">{studioDrafts.map(draft => <button className="profile-look" key={draft.id} onClick={() => onNotify("Draft saved on this device — open Style Studio to continue editing")}><img src={products.find(product => product.id === draft.productIds[0])?.image || profileLooks[0].image} alt=""/><b>{draft.name}</b><small>{money(draft.total)} · Saved draft</small></button>)}</div> : <div className="empty-inline"><Bookmark/><b>No saved outfit drafts yet</b><span>Save an outfit in Style Studio to see it here.</span></div>}</section>}
         {activeTab === "Wishlist" && <section className="panel profile-tab-panel"><SectionHeading title="Your Wishlist" subtitle={wishlistProducts.length + " saved products"}/>{wishlistProducts.length ? <div className="profile-wishlist-grid">{wishlistProducts.map(product => <article key={product.id}><img src={product.image} alt={product.name}/><b>{product.brand}</b><span>{product.name}</span></article>)}</div> : <div className="empty-inline"><Heart/><b>Your wishlist is waiting</b><span>Save products from Explore to see them here.</span><Link to="/explore">Explore styles <ArrowRight size={13}/></Link></div>}</section>}
         {activeTab === "Lookbooks" && <section className="panel profile-tab-panel"><SectionHeading title="Lookbooks" subtitle="Curated outfit inspiration"/><div className="profile-look-grid">{lookbooks.map(look => <button className="profile-look" key={look.title}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.subtitle}</small></button>)}</div></section>}
+        {activeTab === "Orders" && <section className="panel profile-tab-panel"><SectionHeading title="My Orders" subtitle="Orders created in this browser demo"/>{orders.length ? <div className="profile-orders-list">{orders.map(order=><article key={order.id}><div className="profile-order-heading"><b>{order.id}</b><span>{new Date(order.createdAt).toLocaleDateString("en-IN")}</span><strong>{money(order.total)}</strong></div><small>{order.status} · {order.paymentMethod}</small><div className="profile-order-items">{order.items.map((item,index)=><div key={item.productId+"-"+index}><span>{item.brand} · {item.productName} × {item.quantity}</span>{item.outfitId && <small>Creator @{item.creatorId || "unknown"} · Outfit {item.outfitId}</small>}</div>)}</div></article>)}</div> : <div className="empty-inline"><Package/><b>No orders yet</b><span>Your demo orders will appear here after checkout.</span><Link to="/explore">Explore products <ArrowRight size={13}/></Link></div>}</section>}
         {activeTab === "Achievements" && <section className="panel profile-tab-panel"><SectionHeading title="Your Achievements" subtitle="Milestones from your style journey"/><div className="achievement-large">{["Style Creator","Community Star","Trendsetter","Challenge Champion"].map((item,i)=><div key={item}><span>{["★","✦","♛","🏆"][i]}</span><b>{item}</b><small>{["Create 5 outfits","Get 1K likes","Be in top 10","Complete 3 challenges"][i]}</small></div>)}</div></section>}
       </main>
     </div>
