@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Heart, MessageCircle, Pencil, Share2, ShoppingBag, Sparkles, Star } from "lucide-react";
 import { products } from "./data";
@@ -36,8 +36,9 @@ export function OutfitDetails({ onNotify, addToBag }) {
     likes: "0",
     comments: 0
   } : outfitCatalog["post-1"]);
-  const items = useMemo(() => data.ids.map(id => products.find(product => product.id === id)).filter(Boolean), [data]);
-  const [selected, setSelected] = useState(() => data.ids);
+  const items = useMemo(() => (data?.ids || []).map(id => products.find(product => product.id === id)).filter(Boolean), [data]);
+  const [selected, setSelected] = useState(() => data?.ids || []);
+  useEffect(() => { setSelected(data?.ids || []); }, [outfitId]);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -61,6 +62,8 @@ export function OutfitDetails({ onNotify, addToBag }) {
     try { await navigator.clipboard.writeText(url); onNotify("Outfit link copied."); }
     catch { onNotify("Share this outfit URL: " + url); }
   };
+  if (!data) return <div className="content empty"><h2>Outfit not found</h2><p>This look may have been removed or is not available on this device.</p><Link className="button dark" to="/community">Back to Community</Link></div>;
+
   const submitComment = event => {
     event.preventDefault();
     if (!comment.trim()) return;
