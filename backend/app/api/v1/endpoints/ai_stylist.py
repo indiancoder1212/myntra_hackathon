@@ -115,7 +115,7 @@ async def generate_stylist_ideas(
                 price=min(prices) if prices else None,
                 currency=product.variants[0].currency if product.variants else "INR",
                 image_url=image,
-                variants=[StylistVariant.model_validate(variant) for variant in product.variants],
+                variants=[\n                    StylistVariant(\n                        id=variant.id, sku=variant.sku, size=variant.size, color=variant.color,\n                        price=variant.price, currency=variant.currency,\n                    )\n                    for variant in product.variants\n                ],
             )
         )
     return StylistResponse(
