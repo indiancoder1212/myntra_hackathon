@@ -1,3 +1,4 @@
+export function Footer(){return <footer className="footer"><div className="footer-brand"><Brand/><p>Your Style. Your Story.</p></div><div><b>Quick Links</b><Link to="/">Home</Link><Link to="/explore">Explore</Link><Link to="/studio">Style Studio</Link><Link to="/community">Community</Link></div><div><b>Support</b><a href="#help">Help Center</a><a href="#faq">FAQs</a><a href="#contact">Contact Us</a><a href="#terms">Terms of Service</a></div><div className="footer-connect"><b>Stay Connected</b><p>Join our fashion community</p><form onSubmit={event=>{event.preventDefault();window.alert("Thanks for joining the AUDEGENCY updates list preview.");}}><input type="email" placeholder="Enter your email" aria-label="Email address" required/><button>Subscribe</button></form></div><small className="footer-copy">© {new Date().getFullYear()} AUDEGENCY. All rights reserved.</small></footer>;}
 import { Crown, Heart, House, Layers3, Search, ShoppingBag, UserRound, Truck, RefreshCw, ShieldCheck, Star, ArrowRight } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 
@@ -7,22 +8,22 @@ export function Brand() {
 export function Header({query,setQuery,bagCount}) {
  const navigate=useNavigate();
  const submit=e=>{e.preventDefault();navigate(query.trim()?"/explore?q="+encodeURIComponent(query.trim()):"/explore");};
- const nav=[["Home","/"],["Explore","/explore"],["Men","/explore?department=Men"],["Women","/explore?department=Women"],["Kids","/explore?department=Kids"],["Lookbook","/explore?tab=lookbook"]];
+ const nav=[["Home","/"],["Explore","/explore"],["Style Studio","/studio"],["Smart Fit","/smart-fit"],["Lookbooks","/community?tab=lookbooks"],["Community","/community"]];
+ const active = path => window.location.pathname === path;
  return <header className="site-header">
-  <div className="desktop-header"><Brand/><nav className="main-nav">{nav.map(([label,to])=><Link key={label} to={to} className={label==="Home"&&location.pathname==="/"?"active":""}>{label}</Link>)}<Link to="/explore?premium=1" className="premium-link"><Crown size={15}/> Premium</Link></nav>
-   <form className="searchbar desktop-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for styles, outfits, brands..." aria-label="Search"/></form>
-   <div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Shopping bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button><button aria-label="Profile" onClick={()=>navigate("/explore?view=profile")}><UserRound/></button></div>
+  <div className="desktop-header"><Brand/><nav className="main-nav">{nav.map(([label,to])=><Link key={label} to={to} className={active(to.split("?")[0])?"active":""}>{label}</Link>)}</nav>
+   <form className="searchbar desktop-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for products, outfits..." aria-label="Search"/></form>
+   <div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Shopping bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button><button aria-label="Profile" onClick={()=>navigate("/profile")}><UserRound/></button></div>
   </div>
-  <div className="mobile-header"><div className="mobile-top"><Brand/><div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button></div></div>
-   <form className="searchbar mobile-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for styles, outfits, brands..." aria-label="Search"/><button aria-label="Submit search"><Search size={16}/></button></form>
+  <div className="mobile-header"><div className="mobile-top"><Brand/><div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button><button aria-label="Profile" onClick={()=>navigate("/profile")}><UserRound/></button></div></div>
+   <form className="searchbar mobile-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for products, outfits..." aria-label="Search"/><button aria-label="Submit search"><Search size={16}/></button></form>
   </div>
  </header>;
 }
 export function BottomNav() {
- const items=[["Home","/",House],["Explore","/explore",Search],["Style Studio","/explore?studio=1",Layers3],["Wishlist","/explore?view=wishlist",Heart],["Profile","/explore?view=profile",UserRound]];
+ const items=[["Home","/",House],["Explore","/explore",Search],["Style Studio","/studio",Layers3],["Community","/community",Crown],["Profile","/profile",UserRound]];
  return <nav className="bottom-nav">{items.map(([label,to,Icon])=><NavLink key={label} to={to} end={label==="Home"} className={({isActive})=>isActive?"selected":""}><Icon size={22}/><span>{label}</span></NavLink>)}</nav>;
 }
-export function Footer(){return <footer className="footer"><Brand/><p>Find your style. Build your look. Shop with confidence.</p><small>© {new Date().getFullYear()} AUDEGENCY. Crafted for every you.</small></footer>;}
 export function Benefits(){
  const items=[[Truck,"Fast Delivery","Across India"],[RefreshCw,"Easy Returns","& Exchanges"],[ShieldCheck,"Secure Payments","100% Safe"],[Crown,"Premium Benefits","Exclusive outfits, early access & more"]];
  return <section className="benefits">{items.map(([Icon,title,desc],i)=><div className="benefit" key={title}><Icon className={i===3?"gold":""}/><div><b>{title}</b><span>{desc}</span></div></div>)}</section>;
