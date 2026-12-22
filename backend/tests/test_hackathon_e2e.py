@@ -241,6 +241,18 @@ async def test_account_shopping_and_publishing_journey() -> None:
         second_auth = {
             "Authorization": f"Bearer {second_user.json()['tokens']['access_token']}"
         }
+        followed = await client.post(
+            f"/api/v1/community/users/{second_user.json()['user']['id']}/follow",
+            headers=first_auth,
+        )
+        assert followed.status_code == 200, followed.text
+        following = await client.get("/api/v1/community/following", headers=first_auth)
+        assert following.status_code == 200, following.text
+        assert any(
+            item["user_id"] == second_user.json()["user"]["id"]
+            for item in following.json()
+        )
+
         private_order = await client.get(
             f"/api/v1/orders/{order['order_id']}",
             headers=second_auth,
