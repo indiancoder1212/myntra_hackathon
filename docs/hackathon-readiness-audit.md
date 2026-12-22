@@ -63,6 +63,9 @@ The root `.env` provides Compose interpolation values; `backend/.env` provides F
 5. **Checkout messaging:** frontend copy now describes the action as an unpaid demo order and explicitly says that no payment is collected and inventory is not reserved.
 6. **Compose safety and clarity:** local database port binding, credential requirement, health-check startup grace, container naming and environment-file guidance have been updated.
 7. **Feature documentation:** the supplied finalized feature specification has been added to `docs/AUDEGENCY_FEATURE_SPECIFICATION.md`.
+8. **Smart Fit profile duplication:** saving an existing signed-in fit profile now updates it rather than creating another profile each time.
+9. **Community save action:** saving a backend-backed post now calls the API instead of only changing browser-local state.
+10. **Community outfit navigation:** server posts now use their actual `outfit_id`; outfit details can load published outfit data and products from the backend catalog rather than treating a post ID as an outfit ID.
 
 ## Confirmed implementation boundaries
 
@@ -80,7 +83,8 @@ The root `.env` provides Compose interpolation values; `backend/.env` provides F
 2. Verify migration/model parity using Alembic's check command in CI.
 3. Seed repeatable demo catalog, sellers, product variants and inventory so judges can exercise the main flows from a fresh database.
 4. Enforce premium access only when a real entitlement mechanism exists; until then, keep premium gating labelled as unfinished/demo behavior.
-5. Complete report/block, moderation, media upload, admin and external seller workflows only if the hackathon judging scope requires them.
+5. Community follow state, comment listing in the UI, profile statistics and creator content management still need fuller backend synchronization; some displayed metrics remain illustrative.
+6. Complete report/block, moderation, media upload, admin and external seller workflows only if the hackathon judging scope requires them.
 
 ## Hackathon acceptance checklist
 
