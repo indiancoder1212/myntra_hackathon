@@ -28,7 +28,7 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   const filtered = useMemo(() => products.filter(product => {
     const matchesCategory = category === "Outerwear" ? product.name.toLowerCase().includes("blazer") : category === "Tops" ? ["Tops", "Ethnic"].includes(product.category) : category === "Accessories" ? ["Accessories", "Bags"].includes(product.category) : product.category === category;
     return matchesCategory && product.occasion.includes(occasion) && product.price <= maxPrice;
-  }), [category, maxPrice]);
+  }), [category, maxPrice, occasion]);
 
   const addPiece = product => {
     const slot = category === "Outerwear" ? "Tops" : category;
