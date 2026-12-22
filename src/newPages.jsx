@@ -503,8 +503,10 @@ const profileLooks = [
 ];
 
 export function Profile({ favorites = [], onNotify }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [serverOrders, setServerOrders] = useState([]);
+  const [serverOutfits, setServerOutfits] = useState([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("Overview");
   const [displayName, setDisplayName] = useState("stylewithriya");
@@ -517,11 +519,15 @@ export function Profile({ favorites = [], onNotify }) {
     if (!user) return;
     let active = true;
     setProfileLoading(true);
-    Promise.all([api.get("/profile"), api.get("/orders")]).then(([profile, rows]) => {
+    Promise.all([api.get("/profile"), api.get("/orders"), api.get("/outfits")]).then(([profile, rows, outfits]) => {
       if (!active) return;
       setDisplayName(profile.display_name || profile.username || user.username || user.email || "AUDEGENCY member");
       setDraftName(profile.display_name || profile.username || user.username || "");
       setServerOrders(rows || []);
+      setServerOutfits((outfits || []).filter(item => item.creator_user_id === user.id).map(item => ({
+        id: item.id, name: item.title, cover: item.cover_image_url,
+        status: item.status, createdAt: item.created_at
+      })));
       setOrders([]);
     }).catch(error => onNotify(error.message || "Account profile could not be loaded."))
       .finally(() => { if (active) setProfileLoading(false); });
@@ -545,6 +551,7 @@ export function Profile({ favorites = [], onNotify }) {
           else if (item === "Wishlist") setActiveTab("Wishlist");
           else if (item === "Saved Outfits") setActiveTab("Saved");
           else if (item === "Lookbooks") setActiveTab("Lookbooks");
+          else if (item === "Logout") logout().then(() => navigate("/")).catch(error => onNotify(error.message || "Could not sign out."));
           else onNotify(item + " settings will be available with account services");
         }}>{["♙","▣","♡","▤","▧","⚙","?","↪"][i]} {item}</button>)}
         <div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content and creator rewards.</p><Link to="/community">Explore benefits <ArrowRight size={12}/></Link></div>
@@ -559,7 +566,7 @@ export function Profile({ favorites = [], onNotify }) {
           <div className="profile-lower-grid"><section className="panel saved-collection"><SectionHeading title="Saved Collections" action="View All" onAction={() => setActiveTab("Saved")}/><div>{profileLooks.slice(0,3).map(look => <img key={look.title} src={look.image} alt={look.title}/>)}</div></section><section className="panel wishlist-collection"><SectionHeading title="Wishlist" subtitle="Items you love, but haven't bought yet" action="View All" onAction={() => setActiveTab("Wishlist")}/><div>{(wishlistProducts.length ? wishlistProducts : products.slice(0,3)).slice(0,4).map(product => <img key={product.id} src={product.image} alt={product.name}/>)}</div></section></div>
           <div className="profile-lower-grid"><section className="panel activity-panel"><h3>Recent Activity</h3>{["You saved a new outfit","You liked a community look","You explored a new lookbook"].map((item,i)=><div key={item}><span>{["♥","♡","✦"][i]}</span><p>{item}<small>{["2h ago","1d ago","2d ago"][i]}</small></p></div>)}</section><section className="panel achievement-panel"><h3>Your Achievements</h3><p>Keep going, you're doing great!</p><div><span>★<small>Style Creator</small></span><span>✦<small>Community Star</small></span><span>♛<small>Trendsetter</small></span></div></section></div>
         </>}
-        {activeTab === "My Outfits" && <section className="panel profile-tab-panel"><SectionHeading title="My Outfits" subtitle="Your outfit previews saved from Style Studio"/>{publishedLooks.length ? <div className="profile-look-grid">{publishedLooks.map(look => <button className="profile-look" key={look.id} onClick={() => onNotify("Open this outfit in Style Studio using its shared preview link")}><img src={products.find(product => product.id === look.productIds[0])?.image || profileLooks[0].image} alt=""/><b>{look.name}</b><small>{money(look.total)} · Local preview</small></button>)}</div> : <div className="empty-inline"><Layers3/><b>No outfit previews yet</b><span>Create a look in Style Studio to see it here.</span></div>}<Link className="button dark small" to="/studio">Create a New Look <ArrowRight size={14}/></Link></section>}
+        {activeTab === "My Outfits" && <section className="panel profile-tab-panel"><SectionHeading title="My Outfits" subtitle={user ? "Outfits saved to your account" : "Your outfit previews saved from Style Studio"}/>{user ? (serverOutfits.length ? <div className="profile-look-grid">{serverOutfits.map(look => <article className="profile-look" key={look.id}><img src={look.cover || profileLooks[0].image} alt=""/><b>{look.name}</b><small>{look.status} · {look.createdAt ? new Date(look.createdAt).toLocaleDateString("en-IN") : "Saved"}</small></article>)}</div> : <div className="empty-inline"><Layers3/><b>No account outfits yet</b><span>Create and save a look in Style Studio.</span></div>) : (publishedLooks.length ? <div className="profile-look-grid">{publishedLooks.map(look => <button className="profile-look" key={look.id} onClick={() => onNotify("Open this outfit in Style Studio using its shared preview link")}><img src={products.find(product => product.id === look.productIds[0])?.image || profileLooks[0].image} alt=""/><b>{look.name}</b><small>{money(look.total)} · Local preview</small></button>)}</div> : <div className="empty-inline"><Layers3/><b>No outfit previews yet</b><span>Create a look in Style Studio to see it here.</span></div>)}<Link className="button dark small" to="/studio">Create a New Look <ArrowRight size={14}/></Link></section>}
         {activeTab === "Saved" && <section className="panel profile-tab-panel"><SectionHeading title="Saved Collections" subtitle="Your saved outfit drafts"/>{studioDrafts.length ? <div className="profile-look-grid">{studioDrafts.map(draft => <button className="profile-look" key={draft.id} onClick={() => onNotify("Draft saved on this device — open Style Studio to continue editing")}><img src={products.find(product => product.id === draft.productIds[0])?.image || profileLooks[0].image} alt=""/><b>{draft.name}</b><small>{money(draft.total)} · Saved draft</small></button>)}</div> : <div className="empty-inline"><Bookmark/><b>No saved outfit drafts yet</b><span>Save an outfit in Style Studio to see it here.</span></div>}</section>}
         {activeTab === "Wishlist" && <section className="panel profile-tab-panel"><SectionHeading title="Your Wishlist" subtitle={wishlistProducts.length + " saved products"}/>{wishlistProducts.length ? <div className="profile-wishlist-grid">{wishlistProducts.map(product => <article key={product.id}><img src={product.image} alt={product.name}/><b>{product.brand}</b><span>{product.name}</span></article>)}</div> : <div className="empty-inline"><Heart/><b>Your wishlist is waiting</b><span>Save products from Explore to see them here.</span><Link to="/explore">Explore styles <ArrowRight size={13}/></Link></div>}</section>}
         {activeTab === "Lookbooks" && <section className="panel profile-tab-panel"><SectionHeading title="Lookbooks" subtitle="Curated outfit inspiration"/><div className="profile-look-grid">{lookbooks.map(look => <button className="profile-look" key={look.title}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.subtitle}</small></button>)}</div></section>}
