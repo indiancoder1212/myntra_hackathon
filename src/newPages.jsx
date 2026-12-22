@@ -254,8 +254,34 @@ export function CreatorStudio({ onNotify }) {
   const visibleLooks = looks.filter(look => activeTab === "All" || look.status === activeTab);
   const totals = looks.reduce((acc, look) => ({ views:acc.views+(look.views||0), saves:acc.saves+(look.saves||0), purchases:acc.purchases+(look.purchases||0) }), {views:0,saves:0,purchases:0});
   const saveLooks = next => { setLooks(next); try { localStorage.setItem("audegency-creator-looks", JSON.stringify(next)); } catch {} };
-  const changeStatus = (id,status) => { saveLooks(looks.map(look => look.id === id ? {...look,status} : look)); onNotify("Look moved to " + status.toLowerCase()); };
-  const deleteLook = id => { saveLooks(looks.filter(look => look.id !== id)); setSelectedLook(null); onNotify("Look removed from your creator workspace"); };
+  const changeStatus = (id,status) => {
+    const look = looks.find(item => item.id === id);
+    if (look?.serverId) {
+      onNotify("Account-backed outfit status is managed through Style Studio in this demo.");
+      return;
+    }
+    saveLooks(looks.map(look => look.id === id ? {...look,status} : look));
+    onNotify("Preview look moved to " + status.toLowerCase());
+  };
+  const deleteLook = async id => {
+    const look = looks.find(item => item.id === id);
+    if (!look) return;
+    if (look.serverId) {
+      if (look.status !== "Draft") {
+        onNotify("Only draft outfits can be deleted in this demo.");
+        return;
+      }
+      try {
+        await api.delete("/outfits/" + look.serverId);
+      } catch (error) {
+        onNotify(error.message || "Draft outfit could not be deleted.");
+        return;
+      }
+    }
+    saveLooks(looks.filter(look => look.id !== id));
+    setSelectedLook(null);
+    onNotify("Outfit removed from your creator workspace.");
+  };
   const requestPayout = event => { event.preventDefault(); setShowPayout(false); onNotify("Payout request saved in this demo. Payment processing requires account verification."); };
   const chartValues = [0,0,0,0,0,0];
   return <div className="content new-page creator-page">
@@ -271,9 +297,9 @@ export function CreatorStudio({ onNotify }) {
     {!user && <p className="creator-demo-note">Sign in to view your creator dashboard. Demo figures below are not account earnings.</p>}
     <section className="creator-profile-card panel">
       <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=220&q=85" alt="Creator profile"/>
-      <div className="creator-profile-copy"><h2>@{creatorName} <BadgeCheck size={17}/></h2><span>Fashion Creator · Since Mar 2025</span>{editingBio ? <form onSubmit={e=>{e.preventDefault();setEditingBio(false);onNotify("Creator bio updated");}}><input value={creatorBio} onChange={e=>setCreatorBio(e.target.value)}/><button className="button pink small">Save</button></form> : <p>“{creatorBio}”</p>}</div>
+      <div className="creator-profile-copy"><h2>@{creatorName} <BadgeCheck size={17}/></h2><span>Fashion Creator · Since Mar 2025</span>{editingBio ? <form onSubmit={e=>{e.preventDefault();setEditingBio(false);onNotify("Preview bio updated on this device.");}}><input value={creatorBio} onChange={e=>setCreatorBio(e.target.value)}/><button className="button pink small">Save Preview</button></form> : <p>“{creatorBio}”</p>}</div>
       <div className="creator-profile-stat"><b>{looks.filter(x=>x.status==="Published").length}</b><span>Published Looks</span></div><div className="creator-profile-stat"><b>12.4K</b><span>Followers</span></div><div className="creator-profile-stat"><b>{totals.saves.toLocaleString("en-IN")}</b><span>Total Saves</span></div>
-      <button className="button light small creator-edit-bio" onClick={()=>setEditingBio(v=>!v)}><Pencil size={13}/> Edit Bio</button>
+      <button className="button light small creator-edit-bio" onClick={()=>{if(user)return onNotify("Creator bio editing is preview-only; account profile editing is available from Profile.");setEditingBio(v=>!v);}}><Pencil size={13}/> Edit Bio</button>
     </section>
     <p className="creator-demo-note">Demo dashboard: sample views and purchases are illustrative. Earnings and payouts remain unavailable until verified, paid orders and return/refund adjustments are connected.</p>
     <section className="creator-metric-grid">
@@ -287,7 +313,7 @@ export function CreatorStudio({ onNotify }) {
       <section className="creator-looks-panel panel">
         <div className="creator-section-heading"><div><h2>My Content</h2><p>Manage your published looks, drafts and archived content.</p></div><Link to="/studio" className="button light small"><Plus size={14}/> New Look</Link></div>
         <div className="creator-content-tabs">{["Published","Draft","Archived","All"].map(tab=><button key={tab} onClick={()=>setActiveTab(tab)} className={activeTab===tab?"active":""}>{tab} <span>{tab==="Published"?looks.filter(x=>x.status==="Published").length:looks.filter(x=>x.status===tab).length}</span></button>)}</div>
-        <div className="creator-look-grid">{visibleLooks.length ? visibleLooks.map(look=><article className="creator-look-card" key={look.id}><div className="creator-look-image"><img src={look.image} alt={look.name}/><span className={look.status==="Published"?"live":"draft"}>{look.status}</span><button aria-label="More options" onClick={()=>setSelectedLook(selectedLook===look.id?null:look.id)}><MoreHorizontal size={17}/></button>{selectedLook===look.id&&<div className="creator-look-menu">{look.status!=="Published"&&<button onClick={()=>changeStatus(look.id,"Published")}>Publish look</button>}{look.status!=="Archived"&&<button onClick={()=>changeStatus(look.id,"Archived")}>Archive</button>}<button onClick={()=>deleteLook(look.id)}>Delete</button></div>}</div><div className="creator-look-info"><b>{look.name}</b><small>{look.occasion} · {look.date}</small><div><span><Eye size={12}/> {(look.views||0).toLocaleString("en-IN")}</span><span><Heart size={12}/> {(look.saves||0).toLocaleString("en-IN")}</span><span><ShoppingBag size={12}/> {look.purchases||0}</span></div></div></article>) : <div className="creator-empty"><Layers3/><b>No {activeTab.toLowerCase()} looks yet</b><span>Create an outfit in Style Studio and save it here.</span><Link to="/studio">Open Style Studio <ArrowRight size={13}/></Link></div>}</div>
+        <div className="creator-look-grid">{visibleLooks.length ? visibleLooks.map(look=><article className="creator-look-card" key={look.id}><div className="creator-look-image"><img src={look.image} alt={look.name}/><span className={look.status==="Published"?"live":"draft"}>{look.status}</span><button aria-label="More options" onClick={()=>setSelectedLook(selectedLook===look.id?null:look.id)}><MoreHorizontal size={17}/></button>{selectedLook===look.id&&<div className="creator-look-menu">{!look.serverId&&look.status!=="Published"&&<button onClick={()=>changeStatus(look.id,"Published")}>Publish preview look</button>}{!look.serverId&&look.status!=="Archived"&&<button onClick={()=>changeStatus(look.id,"Archived")}>Archive preview</button>}{(!look.serverId||look.status==="Draft")&&<button onClick={()=>deleteLook(look.id)}>Delete{look.serverId?" draft":""}</button>}{look.serverId&&look.status!=="Draft"&&<small>Published account outfits are read-only here.</small>}</div>}</div><div className="creator-look-info"><b>{look.name}</b><small>{look.occasion} · {look.date}</small><div><span><Eye size={12}/> {(look.views||0).toLocaleString("en-IN")}</span><span><Heart size={12}/> {(look.saves||0).toLocaleString("en-IN")}</span><span><ShoppingBag size={12}/> {look.purchases||0}</span></div></div></article>) : <div className="creator-empty"><Layers3/><b>No {activeTab.toLowerCase()} looks yet</b><span>Create an outfit in Style Studio and save it here.</span><Link to="/studio">Open Style Studio <ArrowRight size={13}/></Link></div>}</div>
       </section>
       <aside className="creator-side-stack">
         <section className="creator-chart panel"><div className="creator-section-heading"><div><h2>Earnings Overview</h2><p>Creator revenue over time</p></div><select value={period} onChange={e=>setPeriod(e.target.value)} aria-label="Earnings chart period"><option>Last 6 months</option><option>Last 3 months</option><option>Last 30 days</option></select></div><div className="creator-chart-area"><div className="creator-chart-y"><span>₹0</span><span>₹0</span><span>₹0</span><span>₹0</span></div><div className="creator-bars">{chartValues.map((v,i)=><div key={i}><span style={{height:(v/30*100)+"%"}}/><small>{["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</small></div>)}</div></div><div className="creator-chart-foot"><span><i/> Verified earnings after eligible order adjustments</span><b>₹0</b></div></section>
@@ -606,7 +632,7 @@ export function Profile({ favorites = [], onNotify }) {
       <main className="profile-main">
         {activeTab === "Overview" && <>
           <div className="profile-overview-grid">
-            <section className="panel overview-stats"><div className="profile-section-heading"><div><h2>Your Style Overview</h2><p>A quick look at your fashion journey</p></div><button onClick={() => setEditing(true)}>Edit Profile</button></div><div className="stat-cards">{[[ "♧","12","Outfits Created"],["▤","87","Saved Items"],["♥","3.2K","Total Likes"],["🏆","2","Challenges Won"]].map(row => <div key={row[2]}><span>{row[0]}</span><b>{row[1]}</b><small>{row[2]}</small></div>)}</div></section>
+            <section className="panel overview-stats"><div className="profile-section-heading"><div><h2>Your Style Overview</h2><p>A quick look at your fashion journey</p></div><button onClick={() => setEditing(true)}>Edit Profile</button></div><p className="muted-note">Illustrative demo metrics — complete account analytics are not connected yet.</p><div className="stat-cards">{[[ "♧","12","Outfits Created"],["▤","87","Saved Items"],["♥","3.2K","Total Likes"],["🏆","2","Challenges Won"]].map(row => <div key={row[2]}><span>{row[0]}</span><b>{row[1]}</b><small>{row[2]}</small></div>)}</div></section>
             <section className="panel preference-panel"><h3>Style Preference</h3><div className="preference-content"><div className="donut-chart"></div><div className="preference-legend"><span>● Casual <b>34%</b></span><span>● Ethnic <b>28%</b></span><span>● Trendy <b>24%</b></span><span>● Formal <b>14%</b></span></div></div></section>
           </div>
           <section className="panel profile-looks-section"><SectionHeading title="My Outfits" subtitle="Your curated style collections" action="View All" onAction={() => setActiveTab("My Outfits")}/><div className="profile-look-grid">{profileLooks.map(look => <button className="profile-look" key={look.title} onClick={() => onNotify(look.title + " outfit details will open from your saved collection")}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.tag}</small></button>)}</div></section>
@@ -634,6 +660,7 @@ export function SmartFit({ onNotify }) {
   const recommendations=products.filter(p=>(p.category===category||(category==="Tops"&&p.category==="Ethnic"))&&p.occasion.includes(occasion)).slice(0,3);
   const updateMeasurement=(key,value)=>setMeasurements(v=>({...v,[key]:value}));
   useEffect(() => {
+    setServerProfileId(null);
     if (!user) return;
     let active = true;
     api.get("/fit/profiles").then(rows => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
 import { Home, Explore, CategoryPage, ProductDetails } from "./pages";
@@ -38,6 +38,18 @@ export default function App() {
   const [catalogVersion, setCatalogVersion] = useState(0);
   const bagCount = cart.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
   const [toast, setToast] = useState("");
+  const previousUserId = useRef(user?.id ?? null);
+  const skipGuestPersistence = useRef(false);
+
+  useEffect(() => {
+    const nextUserId = user?.id ?? null;
+    if (previousUserId.current && previousUserId.current !== nextUserId) {
+      setCart([]);
+      setFavorites([]);
+      if (!nextUserId) skipGuestPersistence.current = true;
+    }
+    previousUserId.current = nextUserId;
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -97,15 +109,18 @@ export default function App() {
   }, [user, catalogVersion]);
 
   useEffect(() => {
-    if (!user) {
-      try { localStorage.setItem("audegency-cart", JSON.stringify(cart)); } catch (error) { console.error("Could not persist cart", error); }
+    if (user) return;
+    if (skipGuestPersistence.current) {
+      skipGuestPersistence.current = false;
+      return;
     }
-  }, [cart, user]);
-  useEffect(() => {
-    if (!user) {
-      try { localStorage.setItem("audegency-favorites", JSON.stringify(favorites)); } catch (error) { console.error("Could not persist wishlist", error); }
+    try {
+      localStorage.setItem("audegency-cart", JSON.stringify(cart));
+      localStorage.setItem("audegency-favorites", JSON.stringify(favorites));
+    } catch (error) {
+      console.error("Could not persist guest shopping data", error);
     }
-  }, [favorites, user]);
+  }, [cart, favorites, user]);
 
   const notify = message => setToast(message);
   const toggleFavorite = async id => {
