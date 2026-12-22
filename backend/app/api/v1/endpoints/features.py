@@ -541,6 +541,15 @@ async def saved_posts(user: CurrentUser, db: AsyncSession = Depends(get_db_sessi
     return rows.all()
 
 
+@router.get("/community/liked")
+async def liked_posts(user: CurrentUser, db: AsyncSession = Depends(get_db_session),
+                      page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+    rows = await db.scalars(select(Post).join(PostLike, PostLike.post_id == Post.id).where(
+        PostLike.user_id == user.id, Post.status == "published"
+    ).order_by(PostLike.created_at.desc()).offset((page - 1) * page_size).limit(page_size))
+    return rows.all()
+
+
 @router.post("/community/users/{target_user_id}/follow")
 async def toggle_follow(target_user_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     if target_user_id == user.id:
