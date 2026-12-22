@@ -30,7 +30,7 @@ export function Header({ query, setQuery, bagCount }) {
       </form>
       <div className="header-icons">
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
-        <button className="bag-icon" aria-label="Shopping bag" onClick={() => navigate("/explore?view=bag")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
+        <button className="bag-icon" aria-label="Shopping bag" onClick={() => navigate("/cart")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
         <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
         <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
       </div>
