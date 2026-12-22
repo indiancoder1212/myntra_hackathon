@@ -436,7 +436,7 @@ export function Community({ onNotify }) {
             <div className="post-body">{post.outfitId ? <Link className="post-title-link" to={"/outfit/" + post.outfitId}><b>{post.title}</b></Link> : <b>{post.title}</b>}<p>{post.tags}</p><div className="post-actions"><button onClick={async () => {
                 if (post.serverBacked) {
                   if (!user) return onNotify("Sign in to like community posts.");
-                  try { const result = await api.post("/community/posts/" + post.id + "/like", {}); setLikes(current => result.liked ? [...current, post.id] : current.filter(id => id !== post.id)); }
+                  try { const result = await api.post("/community/posts/" + post.id + "/like", {}); setLikes(current => result.liked ? [...new Set([...current, post.id])] : current.filter(id => id !== post.id)); }
                   catch (error) { onNotify(error.message || "Like could not be saved."); }
                 } else toggle(setLikes, post.id);
               }} className={likes.includes(post.id) ? "liked" : ""}><Heart size={16} fill={likes.includes(post.id) ? "currentColor" : "none"}/> {likes.includes(post.id) ? "Liked" : "Like"}</button><button onClick={async () => {
@@ -444,14 +444,18 @@ export function Community({ onNotify }) {
                 if (!user) return onNotify("Sign in to comment.");
                 const body = window.prompt("Write a comment");
                 if (!body?.trim()) return;
-                try { await api.post("/community/posts/" + post.id + "/comments", { body: body.trim() }); onNotify("Comment added."); }
-                catch (error) { onNotify(error.message || "Comment could not be added."); }
+                try {
+                  await api.post("/community/posts/" + post.id + "/comments", { body: body.trim() });
+                  const comments = await api.get("/community/posts/" + post.id + "/comments?page=1&page_size=100");
+                  setServerPosts(current => current.map(item => item.id === post.id ? { ...item, comments: comments.length } : item));
+                  onNotify("Comment added.");
+                } catch (error) { onNotify(error.message || "Comment could not be added."); }
               }}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={async () => {
                 if (!post.serverBacked) return toggle(setSaved, post.id);
                 if (!user) return onNotify("Sign in to save community posts.");
                 try {
                   const result = await api.post("/community/posts/" + post.id + "/save", {});
-                  setSaved(current => result.saved ? [...current, post.id] : current.filter(id => id !== post.id));
+                  setSaved(current => result.saved ? [...new Set([...current, post.id])] : current.filter(id => id !== post.id));
                 } catch (error) { onNotify(error.message || "Post could not be saved."); }
               }}><Bookmark size={15}/></button></div></div>
           </article>)}
