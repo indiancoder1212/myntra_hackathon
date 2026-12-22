@@ -72,6 +72,7 @@ async def test_account_shopping_and_publishing_journey() -> None:
         )
         product_id = product.id
         variant_id = variant.id
+        seller_id = seller.id
         await session.commit()
 
     transport = httpx.ASGITransport(app=app)
@@ -284,5 +285,31 @@ async def test_account_shopping_and_publishing_journey() -> None:
             json={"refresh_token": refreshed.json()["refresh_token"]},
         )
         assert rejected_logged_out_refresh.status_code == 401
+
+        async with AsyncSessionFactory() as session:
+            inactive_product = await session.get(Product, product_id)
+            assert inactive_product is not None
+            inactive_product.is_active = False
+            await session.commit()
+        inactive_cart_add = await client.post(
+            "/api/v1/cart/items",
+            headers=first_auth,
+            json={"variant_id": str(variant_id), "quantity": 1},
+        )
+        assert inactive_cart_add.status_code == 404
+
+        async with AsyncSessionFactory() as session:
+            active_product = await session.get(Product, product_id)
+            seller_account = await session.get(SellerAccount, seller_id)
+            assert active_product is not None and seller_account is not None
+            active_product.is_active = True
+            seller_account.status = "suspended"
+            await session.commit()
+        suspended_seller_cart_add = await client.post(
+            "/api/v1/cart/items",
+            headers=first_auth,
+            json={"variant_id": str(variant_id), "quantity": 1},
+        )
+        assert suspended_seller_cart_add.status_code == 404
 
     await engine.dispose()

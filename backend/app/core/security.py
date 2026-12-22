@@ -31,7 +31,12 @@ def create_access_token(user_id: UUID) -> str:
 
 
 def decode_access_token(token: str) -> UUID:
-    payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[ALGORITHM])
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret_key,
+        algorithms=[ALGORITHM],
+        options={"require": ["sub", "type", "iat", "exp"]},
+    )
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("Invalid token type")
     return UUID(payload["sub"])

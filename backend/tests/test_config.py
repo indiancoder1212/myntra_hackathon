@@ -29,3 +29,12 @@ def test_production_rejects_wildcard_cors_and_debug():
             jwt_secret_key="a-unique-secret-that-is-long-enough-123",
             debug=True,
         )
+
+
+def test_production_requires_an_explicit_database_url():
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            environment="production",
+            jwt_secret_key="a-unique-secret-that-is-long-enough-123",
+        )

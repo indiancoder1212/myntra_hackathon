@@ -242,3 +242,37 @@ The current `docker-compose.yml` was re-read during this pass. It contains a Pos
 - If the hackathon catalog contains more than 100 products, connect Explore filters/search/pagination to the catalog API rather than filtering only the first frontend-loaded page.
 - Connect outfit detail social controls to the same account-backed community APIs, or label them as local preview controls consistently.
 - Keep the remaining sample creator, challenge, reviews, profile metrics and share actions explicitly identified as demo behavior.
+
+
+## Eighth audit pass — security and data integrity
+
+### Security controls confirmed
+
+- Passwords are hashed using the recommended Argon2 configuration from `pwdlib`; plaintext passwords are not stored.
+- Access tokens are signed with HS256 and have a short configured lifetime. Refresh tokens are high-entropy opaque values; only SHA-256 hashes are stored in the database.
+- Refresh-token rotation revokes the previous session token, and logout revokes the supplied refresh token for the authenticated account.
+- Authenticated API dependencies validate token type, resolve the user from the database and reject inactive accounts.
+- Ownership filters are present for account addresses, orders, cart lines, fit profiles, editable outfits, creator dashboards and user-owned comments.
+- Database constraints cover key status enums, nonnegative financial totals, positive cart quantities, unique cart variants, single active cart per user, inventory nonnegative quantities, unique social interactions and no self-follow.
+- Production configuration already rejects the development JWT secret, short JWT secrets, wildcard CORS and debug mode.
+
+### Fixes made in this pass
+
+1. Access-token decoding now requires the `sub`, `type`, `iat` and `exp` claims instead of accepting a signed token with omitted standard claims.
+2. Production settings now require an explicit `DATABASE_URL`; the local development database URL can no longer be used accidentally with `ENVIRONMENT=production`.
+3. Cart item creation now verifies the product variant, parent product and seller are all active. Suspended sellers and inactive products can no longer be added to a user's account cart.
+4. Added security tests for access-token round-trip, required expiry and token-type validation, plus a production database configuration test.
+5. Extended the PostgreSQL-backed end-to-end journey to verify that inactive products and suspended sellers are rejected by cart creation.
+
+### Remaining security and integrity limitations
+
+- Login and registration endpoints do not yet have rate limiting or abuse throttling. This is a known hardening requirement before public production exposure.
+- Access tokens remain valid until their short expiry even after logout; logout revokes refresh tokens but there is no access-token denylist.
+- Email verification, password reset/recovery, MFA, moderation/reporting and administrative account controls are not implemented.
+- No payment provider or verified webhook is configured. Payment-intent rows remain internal pending records; no paid state, refund or payout is processed.
+- Checkout checks available stock but does not reserve or decrement inventory because the prototype has no payment/fulfilment lifecycle. Concurrent unpaid demo orders therefore must not be treated as confirmed stock commitments.
+- Some model-level financial relationships (for example, reconciliation of ledger entries to real paid purchases) remain inactive because real purchase settlement is not implemented.
+
+### Verification
+
+The new security and data-integrity tests are included in the backend CI suite, which starts PostgreSQL, applies migrations, checks migration/model parity, runs Ruff and pytest. Merge only after the GitHub Actions backend and frontend checks complete successfully.

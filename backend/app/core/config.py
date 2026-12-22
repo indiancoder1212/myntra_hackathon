@@ -40,6 +40,10 @@ class Settings(BaseSettings):
                 raise ValueError("Production CORS_ORIGINS cannot contain wildcard origins")
             if self.debug:
                 raise ValueError("DEBUG must be false in production")
+            if self.database_url == (
+                "postgresql+asyncpg://audegency:audegency_dev_password@localhost:5432/audegency"
+            ):
+                raise ValueError("Production requires an explicit DATABASE_URL")
         return self
 
 
