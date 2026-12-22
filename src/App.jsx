@@ -29,7 +29,8 @@ export default function App() {
       <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/cart" element={<Cart cart={cart} setCart={setCart} favorites={favorites} toggleFavorite={toggleFavorite} onNotify={notify}/>}/>
       <Route path="/outfit/:outfitId" element={<OutfitDetails onNotify={notify} addToBag={addToBag}/>}/>
-      <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>\n      <Route path="/creator-studio" element={<CreatorStudio onNotify={notify}/>}/>
+      <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>/>}
+      <Route path="/creator-studio" element={<CreatorStudio onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
       <Route path="/ai" element={<AIStylist onNotify={notify}/>}/>
       <Route path="/community" element={<Community onNotify={notify}/>}/>
