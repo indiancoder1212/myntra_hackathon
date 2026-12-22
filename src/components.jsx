@@ -1,0 +1,37 @@
+import { Crown, Heart, House, Layers3, Search, ShoppingBag, UserRound, Truck, RefreshCw, ShieldCheck, Star, ArrowRight } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+
+export function Brand() {
+ return <Link className="brand" to="/" aria-label="AUDEGENCY home"><svg viewBox="0 0 44 36" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ff3e9d"/><stop offset="1" stopColor="#ff8b35"/></linearGradient></defs><path d="M3 29 10 7c1-4 6-5 8-1l7 12-6 13c-2 3-6 3-8 0L3 18M19 31l8-24c1-4 6-4 8-1l6 8-8 17c-1 3-6 3-7 0l-6-13" fill="url(#mark)"/></svg><b>AUDEGENCY</b></Link>;
+}
+export function Header({query,setQuery,bagCount}) {
+ const navigate=useNavigate();
+ const submit=e=>{e.preventDefault();navigate(query.trim()?"/explore?q="+encodeURIComponent(query.trim()):"/explore");};
+ const nav=[["Home","/"],["Explore","/explore"],["Men","/explore?department=Men"],["Women","/explore?department=Women"],["Kids","/explore?department=Kids"],["Lookbook","/explore?tab=lookbook"]];
+ return <header className="site-header">
+  <div className="desktop-header"><Brand/><nav className="main-nav">{nav.map(([label,to])=><Link key={label} to={to} className={label==="Home"&&location.pathname==="/"?"active":""}>{label}</Link>)}<Link to="/explore?premium=1" className="premium-link"><Crown size={15}/> Premium</Link></nav>
+   <form className="searchbar desktop-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for styles, outfits, brands..." aria-label="Search"/></form>
+   <div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Shopping bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button><button aria-label="Profile" onClick={()=>navigate("/explore?view=profile")}><UserRound/></button></div>
+  </div>
+  <div className="mobile-header"><div className="mobile-top"><Brand/><div className="header-icons"><button aria-label="Wishlist" onClick={()=>navigate("/explore?view=wishlist")}><Heart/></button><button className="bag-icon" aria-label="Bag" onClick={()=>navigate("/explore?view=bag")}><ShoppingBag/>{bagCount>0&&<i>{bagCount}</i>}</button></div></div>
+   <form className="searchbar mobile-search" onSubmit={submit}><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search for styles, outfits, brands..." aria-label="Search"/><button aria-label="Submit search"><Search size={16}/></button></form>
+  </div>
+ </header>;
+}
+export function BottomNav() {
+ const items=[["Home","/",House],["Explore","/explore",Search],["Style Studio","/explore?studio=1",Layers3],["Wishlist","/explore?view=wishlist",Heart],["Profile","/explore?view=profile",UserRound]];
+ return <nav className="bottom-nav">{items.map(([label,to,Icon])=><NavLink key={label} to={to} end={label==="Home"} className={({isActive})=>isActive?"selected":""}><Icon size={22}/><span>{label}</span></NavLink>)}</nav>;
+}
+export function Footer(){return <footer className="footer"><Brand/><p>Find your style. Build your look. Shop with confidence.</p><small>© {new Date().getFullYear()} AUDEGENCY. Crafted for every you.</small></footer>;}
+export function Benefits(){
+ const items=[[Truck,"Fast Delivery","Across India"],[RefreshCw,"Easy Returns","& Exchanges"],[ShieldCheck,"Secure Payments","100% Safe"],[Crown,"Premium Benefits","Exclusive outfits, early access & more"]];
+ return <section className="benefits">{items.map(([Icon,title,desc],i)=><div className="benefit" key={title}><Icon className={i===3?"gold":""}/><div><b>{title}</b><span>{desc}</span></div></div>)}</section>;
+}
+export function SectionHeading({title,subtitle,action,onAction}){return <div className="section-heading"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div>{action&&<button onClick={onAction}>{action} <ArrowRight size={14}/></button>}</div>;}
+const inr=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+export function ProductCard({product,favorite,onFavorite,onAdd,compact=false}){
+ return <article className={"product-card"+(compact?" compact":"")}><div className="product-photo"><img src={product.image} alt={product.name} loading="lazy"/>{product.badge&&<span className={product.badge==="Bestseller"?"badge dark":"badge"}>{product.badge}</span>}<button className={"heart"+(favorite?" liked":"")} onClick={()=>onFavorite(product.id)} aria-label={favorite?"Remove from wishlist":"Add to wishlist"}><Heart size={18} fill={favorite?"currentColor":"none"}/></button></div><div className="product-info"><b>{product.brand}</b><span>{product.name}</span><div className="price"><strong>{inr(product.price)}</strong><del>{inr(product.mrp)}</del></div><div className="rating"><span><Star size={12} fill="currentColor"/> {product.rating}</span><small>({product.reviews})</small><button onClick={()=>onAdd(product)} aria-label="Add to bag"><ShoppingBag size={18}/></button></div></div></article>;
+}
+export function Promo({fit=false,to="/explore?studio=1",image,title,description,cta}){
+ return <article className={"promo"+(fit?" fit":"")}><div className="promo-copy"><div className="promo-title"><span>{fit?"◉":"▱"}</span><h3>{title}</h3></div><p>{description}</p><Link className="button dark small" to={to}>{cta} <ArrowRight size={14}/></Link></div><img src={image} alt="" loading="lazy"/></article>;
+}
