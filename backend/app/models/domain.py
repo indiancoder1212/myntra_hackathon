@@ -472,3 +472,28 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_column()
     __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
+
+
+class CreatorRevenueShareRule(Base):
+    __tablename__ = "creator_revenue_share_rules"
+    id: Mapped[uuid.UUID] = id_column()
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    share_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="INR")
+    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    created_at: Mapped[datetime] = created_column()
+    __table_args__ = (
+        CheckConstraint("share_percent > 0 AND share_percent <= 100", name="valid_share_percent"),
+        Index("ix_creator_revenue_share_rules_active_dates", "is_active", "effective_from", "effective_until"),
+    )
+
+
+class CreatorPayoutItem(Base):
+    __tablename__ = "creator_payout_items"
+    payout_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("creator_payouts.id", ondelete="RESTRICT"), primary_key=True)
+    ledger_entry_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("creator_ledger_entries.id", ondelete="RESTRICT"), primary_key=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    created_at: Mapped[datetime] = created_column()
+    __table_args__ = (CheckConstraint("amount > 0", name="positive_payout_item"),)
