@@ -632,7 +632,7 @@ export function Profile({ favorites = [], onNotify }) {
       <main className="profile-main">
         {activeTab === "Overview" && <>
           <div className="profile-overview-grid">
-            <section className="panel overview-stats"><div className="profile-section-heading"><div><h2>Your Style Overview</h2><p>A quick look at your fashion journey</p></div><button onClick={() => setEditing(true)}>Edit Profile</button></div><div className="stat-cards">{[[ "♧","12","Outfits Created"],["▤","87","Saved Items"],["♥","3.2K","Total Likes"],["🏆","2","Challenges Won"]].map(row => <div key={row[2]}><span>{row[0]}</span><b>{row[1]}</b><small>{row[2]}</small></div>)}</div></section>
+            <section className="panel overview-stats"><div className="profile-section-heading"><div><h2>Your Style Overview</h2><p>A quick look at your fashion journey</p></div><button onClick={() => setEditing(true)}>Edit Profile</button></div><p className="muted-note">Illustrative demo metrics — complete account analytics are not connected yet.</p><div className="stat-cards">{[[ "♧","12","Outfits Created"],["▤","87","Saved Items"],["♥","3.2K","Total Likes"],["🏆","2","Challenges Won"]].map(row => <div key={row[2]}><span>{row[0]}</span><b>{row[1]}</b><small>{row[2]}</small></div>)}</div></section>
             <section className="panel preference-panel"><h3>Style Preference</h3><div className="preference-content"><div className="donut-chart"></div><div className="preference-legend"><span>● Casual <b>34%</b></span><span>● Ethnic <b>28%</b></span><span>● Trendy <b>24%</b></span><span>● Formal <b>14%</b></span></div></div></section>
           </div>
           <section className="panel profile-looks-section"><SectionHeading title="My Outfits" subtitle="Your curated style collections" action="View All" onAction={() => setActiveTab("My Outfits")}/><div className="profile-look-grid">{profileLooks.map(look => <button className="profile-look" key={look.title} onClick={() => onNotify(look.title + " outfit details will open from your saved collection")}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.tag}</small></button>)}</div></section>
@@ -660,6 +660,7 @@ export function SmartFit({ onNotify }) {
   const recommendations=products.filter(p=>(p.category===category||(category==="Tops"&&p.category==="Ethnic"))&&p.occasion.includes(occasion)).slice(0,3);
   const updateMeasurement=(key,value)=>setMeasurements(v=>({...v,[key]:value}));
   useEffect(() => {
+    setServerProfileId(null);
     if (!user) return;
     let active = true;
     api.get("/fit/profiles").then(rows => {
