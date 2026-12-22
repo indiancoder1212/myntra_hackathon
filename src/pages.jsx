@@ -93,7 +93,7 @@ export function ProductDetails({favorites,toggleFavorite,addToBag,onNotify}) {
  const related=products.filter(p=>p.id!==product.id&&(p.category===product.category||p.occasion.some(o=>product.occasion.includes(o)))).slice(0,3);
  const gallery=[product.image,product.image,product.image,product.image];
  const money=n=>"₹"+n.toLocaleString("en-IN"),discount=Math.round((1-product.price/product.mrp)*100);
- const add=()=>{for(let i=0;i<quantity;i++)addToBag(product);};
+ const add=()=>{ if(!size) { onNotify("Please select a size before adding this item."); return false; } addToBag(product,{size,color,quantity}); return true; };
  return <div className="content product-detail-page">
   <div className="product-breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/explore">{product.occasion[0]} Wear</Link><span>›</span><b>{product.brand} {product.name}</b></div>
   <div className="product-detail-layout">
@@ -104,7 +104,7 @@ export function ProductDetails({favorites,toggleFavorite,addToBag,onNotify}) {
     <div className="detail-option"><div className="size-heading"><b>Size: <span>{size||"Select size"}</span></b><button onClick={()=>setTab("Size & Fit")}><Ruler/> Size Guide</button></div><div className="detail-sizes">{product.sizes.map(s=><button key={s} className={size===s?"selected":""} onClick={()=>setSize(s)}>{s}</button>)}</div></div>
     <Link className="fit-advisor-callout" to="/smart-fit"><Ruler/><span><b>Smart Size & Fit Advisor</b><small>Get your right size with AI-based fit recommendation.</small></span><ArrowRight/></Link>
     <div className="quantity-row"><b>Quantity:</b><div><button onClick={()=>setQuantity(q=>Math.max(1,q-1))}><Minus/></button><b>{quantity}</b><button onClick={()=>setQuantity(q=>Math.min(10,q+1))}><Plus/></button></div></div>
-    <div className="purchase-actions"><button className="add-cart" onClick={add}><ShoppingBag/> Add to Cart</button><button className="buy-now" onClick={()=>{add();onNotify("Added to bag. Checkout is coming soon.");}}>ϟ Buy Now</button></div>
+    <div className="purchase-actions"><button className="add-cart" onClick={add}><ShoppingBag/> Add to Cart</button><button className="buy-now" onClick={()=>{if(add()) navigate("/cart");}}>ϟ Buy Now</button></div>
     <div className="product-promises"><div><Truck/><b>Free Delivery</b><small>On orders above ₹999</small></div><div><RefreshCw/><b>Easy Returns</b><small>Within 7 days</small></div><div><ShieldCheck/><b>Secure Payment</b><small>100% Safe & Secure</small></div></div>
     <aside className="complete-look"><h3>Complete the Look</h3><p>Pair it with these styles</p>{related.map(p=><Link to={"/product/"+p.id} className="complete-look-item" key={p.id}><img src={p.image} alt={p.name}/><span><b>{p.brand}</b><small>{p.name}</small><strong>{money(p.price)}</strong></span><i><Plus/></i></Link>)}<Link className="mix-match-link" to="/studio"><b>▱ Mix & Match</b><span>Create a complete outfit with this piece.</span><ArrowRight/></Link></aside>
    </section>
