@@ -35,7 +35,7 @@ export function OutfitDetails({ onNotify, addToBag }) {
     ids: publishedLook.productIds || [],
     likes: "0",
     comments: 0
-  } : outfitCatalog["post-1"]);
+  } : null);
   const items = useMemo(() => (data?.ids || []).map(id => products.find(product => product.id === id)).filter(Boolean), [data]);
   const [selected, setSelected] = useState(() => data?.ids || []);
   useEffect(() => { setSelected(data?.ids || []); }, [outfitId]);
