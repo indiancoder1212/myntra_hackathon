@@ -117,6 +117,23 @@ Reviewed the account cart, wishlist, authentication client, checkout handoff, St
 
 The frontend CI install reported two npm dependency advisories (one moderate and one high). No forced dependency upgrade was applied during this pass because `npm audit fix --force` can introduce breaking major-version changes. The dependency tree should be inspected and upgraded deliberately in a separate change.
 
+## Fourth functional-integrity pass — Account isolation and Creator Studio
+
+### Issues fixed in this pass
+
+1. **Guest/account shopping data isolation on logout:** the frontend now clears the previous account's cart and wishlist from in-memory state before guest persistence resumes. This prevents an account cart or wishlist from being copied into the browser's guest preview storage after sign-out or account switching.
+2. **Creator content controls overstated backend support:** account-backed published outfits are now read-only in Creator Studio. Only account-backed drafts can be deleted through the backend API. Local preview looks retain local-only publish/archive/delete controls.
+3. **Creator bio editing boundary:** the UI now identifies bio edits as local preview behavior for guest mode and directs signed-in users to the supported Profile editor rather than implying that Creator Studio bio changes are persisted.
+4. **Profile analytics presentation:** hard-coded overview figures are explicitly labelled illustrative demo metrics.
+5. **Smart Fit account switching:** the stored server fit-profile ID is reset when the authenticated account changes, preventing a later account from attempting to update a profile ID belonging to the previous account.
+
+### Verified limitations
+
+- Creator engagement, views, saves, purchases and earnings are not backed by real paid activity; the page labels these as illustrative/demo values.
+- Creator payout controls do not transfer money and are intentionally unavailable.
+- Profile overview activity, achievements, style preference chart and curated sample collections remain illustrative. Account orders, saved catalog products and account outfits have separate data-backed sections.
+- Smart Fit is a saved preference and basic catalog matching feature, not AI body measurement or a guaranteed size prediction.
+
 ## Remaining audit risks / follow-up
 
 1. Expand behavior tests for authentication, ownership isolation, cart/checkout, outfit lifecycle, community interactions and database constraints.
