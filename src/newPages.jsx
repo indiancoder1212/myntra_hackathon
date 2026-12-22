@@ -3,6 +3,8 @@ import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, P
 import { Link, useNavigate } from "react-router-dom";
 import { ProductCard, SectionHeading } from "./components";
 import { lookbooks, products } from "./data";
+import { useAuth } from "./AuthContext";
+import { api } from "./api";
 
 const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 const sampleLooks = [
@@ -12,6 +14,8 @@ const sampleLooks = [
 ];
 
 export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState("Categories");
   const [category, setCategory] = useState("Tops");
   const [occasion, setOccasion] = useState("Casual");
@@ -44,26 +48,73 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
     setPublished(false);
     onNotify(look.name + " applied to your studio");
   };
-  const saveDraft = () => {
-    const next = [{ id: Date.now(), name: "My " + occasion + " Look", productIds: selected, total, occasion, savedAt: new Date().toISOString() }, ...drafts].slice(0, 8);
-    setDrafts(next);
-    try { localStorage.setItem("audegency-studio-drafts", JSON.stringify(next)); }
-    catch { return onNotify("Could not save your draft. Check device storage and try again."); }
-    onNotify("Your outfit draft was saved on this device");
+  const makeServerOutfit = async (visibility) => {
+    const apiProducts = selectedProducts.map(product => ({ product, productId: product.apiId }));
+    if (apiProducts.some(item => !item.productId)) {
+      throw new Error("Some selected items are preview-only. Load products from the backend catalog before publishing.");
+    }
+    const outfit = await api.post("/outfits", {
+      title: "My " + occasion + " Look",
+      description: "Created in AUDEGENCY Style Studio",
+      visibility,
+      access_tier: "free",
+      cover_image_url: selectedProducts[0]?.image || null
+    });
+    await Promise.all(apiProducts.map(({ product, productId }, index) => {
+      const slot = ["Tops", "Ethnic"].includes(product.category) ? "top"
+        : product.category === "Outerwear" ? "outerwear"
+        : product.category === "Bottoms" ? "bottom"
+        : product.category === "Footwear" ? "footwear"
+        : ["Accessories", "Bags"].includes(product.category) ? "accessory" : "other";
+      const variant = product.variants?.[0];
+      return api.post("/outfits/" + outfit.id + "/items", {
+        product_id: productId,
+        ...(variant?.id ? { variant_id: variant.id } : {}),
+        slot,
+        sort_order: index
+      });
+    }));
+    return outfit;
   };
-  const publishLook = () => {
-    if (!selectedProducts.length) return onNotify("Add at least one piece before publishing");
-    const entry = { id: "creator-look-" + Date.now(), title: "My " + occasion + " Look", name: "My " + occasion + " Look", creator: "stylewitharjun", productIds: selected, total, occasion, image: selectedProducts[0]?.image || "", publishedAt: new Date().toISOString(), status: "Published" };
+  const saveDraft = async () => {
+    if (!selectedProducts.length) return onNotify("Add at least one piece before saving");
+    if (saving) return;
+    setSaving(true);
     try {
-      const published = JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]");
-      localStorage.setItem("audegency-published-look-previews", JSON.stringify([entry, ...published]));
-      const community = JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]");
-      localStorage.setItem("audegency-community-outfits", JSON.stringify([entry, ...community]));
+      let serverId = null;
+      if (user) {
+        const outfit = await makeServerOutfit("private");
+        serverId = outfit.id;
+      }
+      const next = [{ id: serverId || Date.now(), serverId, name: "My " + occasion + " Look", productIds: selected, total, occasion, savedAt: new Date().toISOString() }, ...drafts].slice(0, 8);
+      setDrafts(next);
+      localStorage.setItem("audegency-studio-drafts", JSON.stringify(next));
+      onNotify(user ? "Outfit draft saved to your account." : "Outfit draft saved on this device. Sign in to sync it.");
+    } catch (error) {
+      onNotify(error.message || "Could not save your outfit draft.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const publishLook = async () => {
+    if (!selectedProducts.length) return onNotify("Add at least one piece before publishing");
+    if (!user) return onNotify("Sign in to publish your outfit to the AUDEGENCY community.");
+    if (saving) return;
+    setSaving(true);
+    try {
+      const outfit = await makeServerOutfit("public");
+      await api.post("/outfits/" + outfit.id + "/publish", {});
+      await api.post("/community/posts", { caption: "My " + occasion + " look, created in AUDEGENCY Style Studio.", outfit_id: outfit.id });
+      const entry = { id: outfit.id, serverId: outfit.id, title: "My " + occasion + " Look", name: "My " + occasion + " Look", creator: user.username || user.email || "you", productIds: selected, total, occasion, image: selectedProducts[0]?.image || "", publishedAt: new Date().toISOString(), status: "Published", views: 0, saves: 0, purchases: 0 };
       const creatorLooks = JSON.parse(localStorage.getItem("audegency-creator-looks") || "[]");
-      localStorage.setItem("audegency-creator-looks", JSON.stringify([{...entry, id:entry.id, views:0, saves:0, purchases:0}, ...creatorLooks.filter(look=>look.id!==entry.id)]));
-    } catch { return onNotify("Could not save this outfit. Check device storage and try again."); }
-    setPublished(true);
-    onNotify("Your outfit is now visible in this device's Community feed and Creator Studio.");
+      localStorage.setItem("audegency-creator-looks", JSON.stringify([entry, ...creatorLooks.filter(look => look.id !== entry.id)]));
+      setPublished(true);
+      onNotify("Your outfit was published to the AUDEGENCY community.");
+    } catch (error) {
+      onNotify(error.message || "Could not publish your outfit. Check the selected products and try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return <div className="content new-page studio-page">
@@ -124,11 +175,11 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
           <div className="stage-instruction"><b>Your look is taking shape</b><span>Add or swap pieces from the categories to build a combination.</span><ArrowDown size={20}/></div>
         </div> : <div className="piece-stage">{selectedProducts.map(product => <div key={product.id}><img src={product.image} alt={product.name}/><span>{product.name}</span></div>)}</div>}
         <div className="canvas-controls"><button onClick={() => setSelected([])} title="Clear outfit"><RotateCcw size={17}/></button><button onClick={() => setPreviewMode(previewMode === "model" ? "pieces" : "model")} title="Toggle preview"><Layers3 size={17}/></button></div>
-        {published && <div className="published-note"><Check size={15}/> Local preview ready. Connect your profile to publish it to Community.</div>}
+        {published && <div className="published-note"><Check size={15}/> Outfit published to your AUDEGENCY community feed.</div>}
       </section>
 
       <aside className="studio-summary panel">
-        <div className="studio-summary-actions"><button className="button light small" onClick={saveDraft}><Bookmark size={15}/> Save Draft</button><button className="button pink small" onClick={publishLook}>Publish Look <ArrowRight size={14}/></button></div>
+        <div className="studio-summary-actions"><button className="button light small" onClick={saveDraft} disabled={saving}><Bookmark size={15}/> {saving ? "Saving…" : "Save Draft"}</button><button className="button pink small" onClick={publishLook} disabled={saving}>{saving ? "Publishing…" : "Publish Look"} <ArrowRight size={14}/></button></div>
         <div className="summary-heading"><h3>Your Outfit</h3><span>{selectedProducts.length} pieces</span></div>
         <div className="selected-pieces">
           {selectedProducts.length ? selectedProducts.map(product => <div className="selected-piece" key={product.id}><img src={product.image} alt={product.name}/><button onClick={() => removePiece(product.id)} aria-label={"Remove " + product.name}><X size={12}/></button></div>) : <div className="empty-piece">Your canvas is empty. Choose a category and add a piece.</div>}
