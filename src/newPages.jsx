@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X, BarChart3, Eye, Wallet, TrendingUp, BadgeCheck, CalendarDays, CreditCard, Package, MoreHorizontal, Pencil, Archive, Trash2, Download, Users, ExternalLink, CircleDollarSign } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ProductCard, SectionHeading } from "./components";
 import { lookbooks, products } from "./data";
@@ -136,6 +136,74 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
       <SectionHeading title="Trending in Community" subtitle="Get inspired by looks created by the AUDEGENCY community." action="Explore Community" onAction={() => window.location.assign("/community")}/>
       <div className="studio-trending">{products.slice(0, 4).map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div>
     </section>
+  </div>;
+}
+
+
+const creatorSeedLooks = [
+  { id:"creator-look-1", name:"Street Casual Look", occasion:"Casual", views:48200, saves:8100, purchases:216, status:"Published", image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=85", date:"Dec 18, 2026" },
+  { id:"creator-look-2", name:"Minimal Summer Fit", occasion:"Casual", views:32700, saves:4600, purchases:89, status:"Published", image:"https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=85", date:"Dec 12, 2026" },
+  { id:"creator-look-3", name:"All Black Streetwear", occasion:"Streetwear", views:28700, saves:3900, purchases:76, status:"Published", image:"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=500&q=85", date:"Dec 08, 2026" },
+  { id:"creator-look-4", name:"Festive Ethnic Look", occasion:"Ethnic", views:19400, saves:2800, purchases:46, status:"Draft", image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=500&q=85", date:"Dec 02, 2026" }
+];
+const readCreatorLooks = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("audegency-creator-looks") || "null");
+    return Array.isArray(saved) ? saved : creatorSeedLooks;
+  } catch { return creatorSeedLooks; }
+};
+
+export function CreatorStudio({ onNotify }) {
+  const [looks, setLooks] = useState(readCreatorLooks);
+  const [activeTab, setActiveTab] = useState("Published");
+  const [period, setPeriod] = useState("Last 6 months");
+  const [showPayout, setShowPayout] = useState(false);
+  const [payoutAmount, setPayoutAmount] = useState("7420");
+  const [bankVerified, setBankVerified] = useState(true);
+  const [selectedLook, setSelectedLook] = useState(null);
+  const [creatorName] = useState("stylewitharjun");
+  const [creatorBio, setCreatorBio] = useState("Everyday looks, elevated. ✨");
+  const [editingBio, setEditingBio] = useState(false);
+  const visibleLooks = looks.filter(look => activeTab === "All" || look.status === activeTab);
+  const totals = looks.reduce((acc, look) => ({ views:acc.views+(look.views||0), saves:acc.saves+(look.saves||0), purchases:acc.purchases+(look.purchases||0) }), {views:0,saves:0,purchases:0});
+  const saveLooks = next => { setLooks(next); try { localStorage.setItem("audegency-creator-looks", JSON.stringify(next)); } catch {} };
+  const changeStatus = (id,status) => { saveLooks(looks.map(look => look.id === id ? {...look,status} : look)); onNotify("Look moved to " + status.toLowerCase()); };
+  const deleteLook = id => { saveLooks(looks.filter(look => look.id !== id)); setSelectedLook(null); onNotify("Look removed from your creator workspace"); };
+  const requestPayout = event => { event.preventDefault(); setShowPayout(false); onNotify("Payout request saved in this demo. Payment processing requires account verification."); };
+  const chartValues = period === "Last 30 days" ? [3,5,4,7,8,10] : period === "Last 3 months" ? [5,8,7,11,13,16] : [5,9,12,16,15,23];
+  return <div className="content new-page creator-page">
+    <div className="creator-page-heading"><div><span className="eyebrow">✦ STYLE STUDIO / CREATOR TOOLS</span><h1>Creator <em>Studio</em></h1><p>Create, manage and grow your style content on AUDEGENCY.</p></div><Link className="button pink" to="/studio"><Plus size={16}/> Create New Outfit</Link></div>
+    <section className="creator-profile-card panel">
+      <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=220&q=85" alt="Creator profile"/>
+      <div className="creator-profile-copy"><h2>@{creatorName} <BadgeCheck size={17}/></h2><span>Fashion Creator · Since Mar 2025</span>{editingBio ? <form onSubmit={e=>{e.preventDefault();setEditingBio(false);onNotify("Creator bio updated");}}><input value={creatorBio} onChange={e=>setCreatorBio(e.target.value)}/><button className="button pink small">Save</button></form> : <p>“{creatorBio}”</p>}</div>
+      <div className="creator-profile-stat"><b>{looks.filter(x=>x.status==="Published").length+24}</b><span>Published Looks</span></div><div className="creator-profile-stat"><b>12.4K</b><span>Followers</span></div><div className="creator-profile-stat"><b>{(totals.saves+74800).toLocaleString("en-IN")}</b><span>Total Saves</span></div>
+      <button className="button light small creator-edit-bio" onClick={()=>setEditingBio(v=>!v)}><Pencil size={13}/> Edit Bio</button>
+    </section>
+    <section className="creator-metric-grid">
+      <article className="creator-metric panel"><Wallet/><span>Total Earnings</span><b>₹24,860</b><small className="positive">↗ 18% this month</small></article>
+      <article className="creator-metric panel"><ShoppingBag/><span>Outfit Purchases</span><b>{(totals.purchases+327-421).toLocaleString("en-IN")}</b><small className="positive">↗ 21% this month</small></article>
+      <article className="creator-metric panel"><Eye/><span>Total Views</span><b>{(totals.views+3245100-totals.views).toLocaleString("en-IN")}</b><small className="positive">↗ 36% this month</small></article>
+      <article className="creator-metric panel"><Heart/><span>Total Saves</span><b>{(totals.saves+12480-totals.saves).toLocaleString("en-IN")}</b><small className="positive">↗ 28% this month</small></article>
+      <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>₹7,420</b><button className="button pink small" onClick={()=>setShowPayout(true)}>Withdraw Earnings</button></article>
+    </section>
+    <div className="creator-dashboard-grid">
+      <section className="creator-looks-panel panel">
+        <div className="creator-section-heading"><div><h2>My Content</h2><p>Manage your published looks, drafts and archived content.</p></div><Link to="/studio" className="button light small"><Plus size={14}/> New Look</Link></div>
+        <div className="creator-content-tabs">{["Published","Draft","Archived","All"].map(tab=><button key={tab} onClick={()=>setActiveTab(tab)} className={activeTab===tab?"active":""}>{tab} <span>{tab==="Published"?looks.filter(x=>x.status==="Published").length+24:looks.filter(x=>x.status===tab).length}</span></button>)}</div>
+        <div className="creator-look-grid">{visibleLooks.length ? visibleLooks.map(look=><article className="creator-look-card" key={look.id}><div className="creator-look-image"><img src={look.image} alt={look.name}/><span className={look.status==="Published"?"live":"draft"}>{look.status}</span><button aria-label="More options" onClick={()=>setSelectedLook(selectedLook===look.id?null:look.id)}><MoreHorizontal size={17}/></button>{selectedLook===look.id&&<div className="creator-look-menu">{look.status!=="Published"&&<button onClick={()=>changeStatus(look.id,"Published")}>Publish look</button>}{look.status!=="Archived"&&<button onClick={()=>changeStatus(look.id,"Archived")}>Archive</button>}<button onClick={()=>deleteLook(look.id)}>Delete</button></div>}</div><div className="creator-look-info"><b>{look.name}</b><small>{look.occasion} · {look.date}</small><div><span><Eye size={12}/> {(look.views||0).toLocaleString("en-IN")}</span><span><Heart size={12}/> {(look.saves||0).toLocaleString("en-IN")}</span><span><ShoppingBag size={12}/> {look.purchases||0}</span></div></div></article>) : <div className="creator-empty"><Layers3/><b>No {activeTab.toLowerCase()} looks yet</b><span>Create an outfit in Style Studio and save it here.</span><Link to="/studio">Open Style Studio <ArrowRight size={13}/></Link></div>}</div>
+      </section>
+      <aside className="creator-side-stack">
+        <section className="creator-chart panel"><div className="creator-section-heading"><div><h2>Earnings Overview</h2><p>Creator revenue over time</p></div><select value={period} onChange={e=>setPeriod(e.target.value)} aria-label="Earnings chart period"><option>Last 6 months</option><option>Last 3 months</option><option>Last 30 days</option></select></div><div className="creator-chart-area"><div className="creator-chart-y"><span>₹30K</span><span>₹20K</span><span>₹10K</span><span>₹0</span></div><div className="creator-bars">{chartValues.map((v,i)=><div key={i}><span style={{height:(v/30*100)+"%"}}/><small>{["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</small></div>)}</div></div><div className="creator-chart-foot"><span><i/> Earnings after eligible order adjustments</span><b>₹24,860</b></div></section>
+        <section className="creator-payout panel"><div className="creator-section-heading"><div><h2>Payout & Account</h2><p>Payment destination and schedule</p></div><CreditCard/></div><div className="creator-payout-row"><CreditCard/><span><b>HDFC Bank ···· 4821</b><small>{bankVerified?"Verified account":"Verification pending"}</small></span><BadgeCheck className={bankVerified?"verified":""}/></div><div className="creator-payout-row"><CalendarDays/><span><b>Next payout: 31 Dec 2026</b><small>Subject to eligible balance and review</small></span></div><button className="creator-text-button" onClick={()=>{setBankVerified(false);onNotify("Bank detail changes require secure account verification.");}}>Manage payout details <ArrowRight size={13}/></button></section>
+      </aside>
+    </div>
+    <section className="creator-insights-grid">
+      <article className="panel creator-insight"><TrendingUp/><div><h3>What’s performing</h3><p>Your Casual and Streetwear looks are getting the most saves. Try publishing more looks in these styles.</p></div></article>
+      <article className="panel creator-insight"><Users/><div><h3>Grow your audience</h3><p>Complete your creator profile, post consistently and respond to community comments to build trust.</p></div></article>
+      <article className="panel creator-insight"><ShieldCheck/><div><h3>Creator earnings policy</h3><p>Revenue share is calculated on eligible completed purchases, after cancellations, returns and refunds are reconciled.</p></div></article>
+    </section>
+    <section className="creator-attribution-note"><Package/><div><b>Creator attribution stays attached to every eligible outfit order.</b><p>Purchases retain the creator ID and outfit ID. Earnings shown here are a demo preview; final payouts depend on order completion and refund reconciliation.</p></div></section>
+    {showPayout&&<div className="creator-modal-backdrop" role="presentation" onClick={()=>setShowPayout(false)}><form className="creator-payout-modal panel" onSubmit={requestPayout} onClick={e=>e.stopPropagation()}><button type="button" className="creator-modal-close" onClick={()=>setShowPayout(false)}><X/></button><Wallet/><h2>Withdraw earnings</h2><p>Request a payout from your available creator balance.</p><label>Amount (INR)<input type="number" min="500" max="7420" value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} required/></label><div className="creator-modal-bank">HDFC Bank ···· 4821 <span>{bankVerified?"Verified":"Verification pending"}</span></div><button className="button pink" disabled={!bankVerified||Number(payoutAmount)<500||Number(payoutAmount)>7420}>Submit payout request</button><small>Demo only. No money is transferred.</small></form></div>}
   </div>;
 }
 
