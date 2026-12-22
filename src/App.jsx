@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
 import { Home, Explore, CategoryPage, ProductDetails } from "./pages";
-import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";
+import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";\nimport { OutfitDetails } from "./OutfitDetails";
 
 export default function App() {
   const [query, setQuery] = useState("");
@@ -23,7 +23,7 @@ export default function App() {
       <Route path="/" element={<Home favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/category/:category" element={<CategoryPage favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
-      <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
+      <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>\n      <Route path="/outfit/:outfitId" element={<OutfitDetails onNotify={notify} addToBag={addToBag}/>}/>
       <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
       <Route path="/ai" element={<AIStylist onNotify={notify}/>}/>
