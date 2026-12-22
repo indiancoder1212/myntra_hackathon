@@ -77,6 +77,7 @@ export default function App() {
             reviews: fallback?.reviews || "New",
             badge: null,
             image: primary?.image_url || fallback?.image || "",
+            images: (item.images || []).map(image => image.image_url).filter(Boolean),
             sizes: [...new Set(variants.map(variant => variant.size).filter(Boolean))],
             variants
           };
@@ -212,8 +213,9 @@ export default function App() {
   };
 
   return <div className="app-shell" data-catalog-version={catalogVersion}>
+    <a className="skip-link" href="#main-content">Skip to content</a>
     <Header query={query} setQuery={setQuery} bagCount={bagCount}/>
-    <main><Routes>
+    <main id="main-content"><Routes>
       <Route path="/" element={<Home favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/login" element={<AuthPage/>}/>
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>

@@ -276,3 +276,32 @@ The current `docker-compose.yml` was re-read during this pass. It contains a Pos
 ### Verification
 
 The new security and data-integrity tests are included in the backend CI suite, which starts PostgreSQL, applies migrations, checks migration/model parity, runs Ruff and pytest. Merge only after the GitHub Actions backend and frontend checks complete successfully.
+
+
+## Ninth audit pass — responsive UI, accessibility and interaction polish
+
+### Corrections made
+
+1. Added a keyboard-visible **Skip to content** link and a matching main-content landmark.
+2. Kept all five primary desktop navigation links visible at tablet widths instead of hiding Community between desktop and mobile breakpoints.
+3. Aligned the main layout, cart and outfit-detail mobile breakpoints at 760px so tablet/mobile navigation and page layouts switch consistently.
+4. Added visible keyboard focus styling for textareas as well as buttons, links, inputs and selects.
+5. Added a reduced-motion media query to reduce transitions and animations when the operating system requests reduced motion.
+6. Made toast notifications wrap and stay within the viewport on narrow screens.
+7. Product detail galleries now use the image URLs returned by the catalog API; single-image products no longer show nonfunctional previous/next controls.
+8. Added accessible names to product gallery navigation, wishlist and quantity controls, and exposed filter expansion state with `aria-expanded`.
+9. The Creator payout preview now identifies itself as a modal dialog with an accessible title and close-button name. The payout remains a non-functional demo preview.
+10. Community lookbook cards now open the curated Explore lookbook view rather than navigating to a fixed sample outfit ID.
+
+### Review findings retained
+
+- The app has responsive CSS for mobile and tablet layouts, a viewport meta tag, visible focus styles and semantic navigation landmarks.
+- The current UI still contains explicitly documented preview controls for creator payouts, creator discovery, community challenges, product reviews/FAQs and some profile metrics.
+- Outfit-detail social actions are still local preview interactions; Community feed actions are account-backed.
+- Some support/footer links are placeholders and do not lead to implemented support pages.
+- CSS and source review is not a substitute for visual testing on actual Chrome, Firefox, Safari and mobile devices. No live browser session or device viewport run was available during this audit.
+
+### Verification
+
+- Frontend CI runs the production build and dependency audit after these changes.
+- This pass is a source/CSS accessibility and responsive-layout audit. It does not claim pixel-perfect cross-browser verification or a real-device test.
