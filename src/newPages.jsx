@@ -16,7 +16,7 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   const [category, setCategory] = useState("Tops");
   const [occasion, setOccasion] = useState("Casual");
   const [maxPrice, setMaxPrice] = useState(4999);
-  const [selected, setSelected] = useState(["mango-blazer", "levis-denim", "puma-sneakers", "caprese-bag"]);
+  const [selected, setSelected] = useState(() => { const shared = new URLSearchParams(window.location.search).get("look"); const ids = shared ? shared.split(",").filter(id => products.some(product => product.id === id)) : []; return ids.length ? ids : ["mango-blazer", "levis-denim", "puma-sneakers", "caprese-bag"]; });
   const [drafts, setDrafts] = useState(() => {
     try { return JSON.parse(localStorage.getItem("audegency-studio-drafts") || "[]"); }
     catch { return []; }
@@ -52,8 +52,10 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   };
   const publishLook = () => {
     if (!selectedProducts.length) return onNotify("Add at least one piece before publishing");
+    const entry = { id: Date.now(), name: "My " + occasion + " Look", productIds: selected, total, occasion, publishedAt: new Date().toISOString() };
+    try { const saved = JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]"); localStorage.setItem("audegency-published-look-previews", JSON.stringify([entry, ...saved].slice(0, 12))); } catch {}
     setPublished(true);
-    onNotify("Look preview published locally — connect your account to publish to Community");
+    onNotify("Look preview saved — connect your account to publish publicly to Community");
   };
 
   return <div className="content new-page studio-page">
@@ -124,7 +126,7 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
         </div>
         <div className="summary-total"><span>Total Price</span><b>{money(total)}</b></div>
         <div className="summary-actions"><span>Add to</span><div><button onClick={() => { selectedProducts.forEach(product => { if (!favorites.includes(product.id)) toggleFavorite(product.id); }); onNotify("Outfit pieces updated in your wishlist"); }}><Heart size={15}/> Wishlist</button><button onClick={() => { selectedProducts.forEach(addToBag); }}><ShoppingBag size={15}/> Bag</button></div></div>
-        <div className="summary-share"><span>Share Your Look</span><div><button onClick={() => onNotify("Share link is available after account publishing")} aria-label="Copy link"><Link2 size={16}/></button><button onClick={() => onNotify("Social sharing will be connected with account integration")} aria-label="Instagram"><Share2 size={16}/></button><button onClick={saveDraft} aria-label="Save a copy"><Bookmark size={16}/></button></div></div>
+        <div className="summary-share"><span>Share Your Look</span><div><button onClick={async () => { const link = window.location.origin + "/studio?look=" + encodeURIComponent(selected.join(",")); try { await navigator.clipboard.writeText(link); onNotify("Shareable outfit link copied"); } catch { onNotify("Share this outfit link: " + link); } }} aria-label="Copy shareable outfit link"><Link2 size={16}/></button><button onClick={() => onNotify("Social sharing will be connected with account integration")} aria-label="Instagram"><Share2 size={16}/></button><button onClick={saveDraft} aria-label="Save a copy"><Bookmark size={16}/></button></div></div>
         <div className="premium-mini"><Crown size={22}/><div><b>Go Premium</b><p>Unlock community-created outfits and more. Creators can earn a share when their looks are featured.</p><Link to="/profile">Explore benefits <ArrowRight size={13}/></Link></div></div>
         <p className="studio-disclaimer">Free preset looks are available to explore. Community-created looks require Premium access.</p>
       </aside>
@@ -179,7 +181,7 @@ export function Community({ onNotify }) {
         <h3>Explore Community</h3><h4>Categories</h4>
         {["All Posts","Outfits","Lookbooks","Style Tips","Fashion Hacks","Challenges"].map(item => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
         <div className="side-divider"/><h4>Occasion</h4>
-        {["Casual","Party","Office","Ethnic","Travel"].map(item => <label key={item}><input type="radio" name="community-occasion" checked={occasion === item} onChange={() => setOccasion(item)}/>{item}</label>)}
+        {["All","Casual","Party","Office","Ethnic","Travel"].map(item => <label key={item}><input type="radio" name="community-occasion" checked={occasion === item} onChange={() => setOccasion(item)}/>{item === "All" ? "Any occasion" : item}</label>)}
         <div className="side-divider"/><h4>Popular Tags</h4><div className="tag-cloud">{["#OOTD","#FashionTips","#StyleInspo","#MixAndMatch","#Trendy","#AudegencyLooks"].map(tag => <button key={tag} onClick={() => setSearch(tag.replace("#",""))}>{tag}</button>)}</div>
         <div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content, join challenges and earn rewards.</p><Link to="/profile">Explore Premium <ArrowRight size={12}/></Link></div>
       </aside>
@@ -221,6 +223,8 @@ export function Profile({ favorites = [], onNotify }) {
   const [displayName, setDisplayName] = useState("stylewithriya");
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
+  const [studioDrafts] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-studio-drafts") || "[]"); } catch { return []; } });
+  const [publishedLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]"); } catch { return []; } });
   const tabs = ["Overview","My Outfits","Saved","Wishlist","Lookbooks","Achievements"];
   const accountLinks = ["Profile","My Orders","Wishlist","Saved Outfits","Lookbooks","Settings","Help & Support","Logout"];
   const wishlistProducts = products.filter(product => favorites.includes(product.id));
