@@ -73,3 +73,9 @@ To stop PostgreSQL without deleting data, run `docker compose down`. To permanen
 ## Hackathon boundaries
 
 No real payment collection or payment-provider integration is required for this project. Checkout creates an unpaid demo order record only. Inventory is checked but not reserved. The Stylist uses deterministic catalog ranking, and Smart Fit uses a simple size-match baseline. These limitations are intentional and are described in the backend documentation.
+
+## Deployment outline
+
+The repository provides a backend API Docker image definition at `backend/Dockerfile`. Build it from the backend directory with `docker build -t audegency-api .`. Deploy the API container separately from the frontend static site and PostgreSQL database. Configure the API's `ENVIRONMENT=production`, `DEBUG=false`, explicit `DATABASE_URL`, unique `JWT_SECRET_KEY` (at least 32 characters), and exact production `CORS_ORIGINS`. Configure the frontend build-time `VITE_API_BASE_URL` to the public API URL ending in `/api/v1`.
+
+Run `alembic upgrade head` once as a release/migration job using the same backend image and database environment before rolling out API instances. Do not run migrations in every replica. See [backend deployment instructions](./backend/README.md#build-and-run-the-api-container) for the container commands. The repository-root Compose file remains a local PostgreSQL development service; it is not a complete production stack.

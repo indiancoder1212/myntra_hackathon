@@ -54,3 +54,5 @@ jobs:
         run: ruff check app tests
       - name: Test
         run: pytest
+      - name: Build backend container
+        run: docker build -t audegency-api:ci .
