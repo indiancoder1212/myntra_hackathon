@@ -80,11 +80,11 @@ const inr = value => new Intl.NumberFormat("en-IN", {style:"currency",currency:"
 
 export function ProductCard({ product, favorite, onFavorite, onAdd, compact = false }) {
   return <article className={"product-card" + (compact ? " compact" : "")}>
-    <div className="product-photo"><img src={product.image} alt={product.name} loading="lazy"/>
+    <div className="product-photo"><Link to={"/product/"+product.id} aria-label={"View "+product.name}><img src={product.image} alt={product.name} loading="lazy"/></Link>
       {product.badge && <span className={product.badge === "Bestseller" ? "badge dark" : "badge"}>{product.badge}</span>}
       <button className={"heart" + (favorite ? " liked" : "")} onClick={() => onFavorite(product.id)} aria-label={favorite ? "Remove from wishlist" : "Add to wishlist"}><Heart size={18} fill={favorite ? "currentColor" : "none"}/></button>
     </div>
-    <div className="product-info"><b>{product.brand}</b><span>{product.name}</span><div className="price"><strong>{inr(product.price)}</strong><del>{inr(product.mrp)}</del></div><div className="rating"><span><Star size={12} fill="currentColor"/> {product.rating}</span><small>({product.reviews})</small><button onClick={() => onAdd(product)} aria-label={"Add " + product.name + " to bag"}><ShoppingBag size={18}/></button></div></div>
+    <div className="product-info"><b>{product.brand}</b><Link className="product-name-link" to={"/product/"+product.id}>{product.name}</Link><div className="price"><strong>{inr(product.price)}</strong><del>{inr(product.mrp)}</del></div><div className="rating"><span><Star size={12} fill="currentColor"/> {product.rating}</span><small>({product.reviews})</small><button onClick={() => onAdd(product)} aria-label={"Add " + product.name + " to bag"}><ShoppingBag size={18}/></button></div></div>
   </article>;
 }
 
