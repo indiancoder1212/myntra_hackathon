@@ -1,17 +1,27 @@
 # AUDEGENCY — Fashion discovery & styling
 
-Responsive React + Vite frontend for the AUDEGENCY hackathon project.
+AUDEGENCY is a React + Vite and FastAPI + PostgreSQL hackathon prototype for fashion discovery, social outfit creation and styling assistance.
 
-## Pages
+## Product scope
 
-- **Home** — campaign hero, benefits, shop by occasion, outfit builder and fit advisor promotions, trending products.
-- **Explore** — searchable catalog, category/occasion/price/size filters, sorting, grid/list view and curated lookbooks.
-- **Style Studio** — outfit composition, editable pieces, price total, free preset looks, saved drafts and a publish-preview state.
-- **Smart Fit** — preference-led fit/style form and demo catalog recommendations.
-- **Community** — creator feed, categories/tags, demo follow/like/save interactions, challenges and lookbooks.
-- **Profile** — style overview, stats, outfits, saved collections, wishlist and achievements.
+The product vision is documented in [the finalized feature specification](./docs/AUDEGENCY_FEATURE_SPECIFICATION.md). The current implementation status and known limitations are tracked in [the hackathon readiness audit](./docs/hackathon-readiness-audit.md).
+
+Implemented prototype areas include:
+- Home and searchable Explore catalog.
+- Product details, wishlist and cart.
+- Account registration, login and session refresh.
+- Style Studio outfit drafts and publishing.
+- Community feed, posts, likes, comments, saves and follows.
+- Creator dashboard prototype.
+- Smart Fit baseline size matching.
+- Catalog-based Stylist recommendations.
+- Profile, address and unpaid demo checkout records.
+
+Some feature-specification items remain future work, including video-based measurements, virtual avatar try-on, image-understanding AI, complete premium entitlement enforcement, admin moderation, media uploads, external seller onboarding and creator revenue settlement.
 
 ## Run frontend locally
+
+Requirements: Node.js 20+.
 
 ```bash
 npm install
@@ -20,33 +30,46 @@ npm run dev
 
 Build with `npm run build`.
 
-## Frontend stack
+Set `VITE_API_BASE_URL` in the repository-root `.env` if the backend is not running at `http://localhost:8000/api/v1`.
 
-React 18, Vite, React Router, Lucide React and responsive CSS.
+## Run backend locally
 
-## Code map
+Requirements: Python 3.12+, Docker Desktop/Engine with Compose.
 
-```text
-src/
-  components.jsx   # Shared brand, header, mobile nav, footer, cards and promos
-  data.js          # Demo product, occasion and lookbook data
-  pages.jsx        # Home and Explore
-  newPages.jsx     # Style Studio, Smart Fit, Community and Profile
-  App.jsx          # Shared app state and routes
-  main.jsx         # Vite entry
-  styles.css       # Core design system
-  new-pages.css    # Additional page layouts and responsive styles
-PROJECT_DECISIONS.md
+From the repository root, prepare the Compose environment and start PostgreSQL:
+
+```bash
+cp .env.example .env
+docker compose config
+docker compose up -d db
+docker compose ps
 ```
 
-See [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) for feature and monetization decisions.
+Then from `backend/`:
 
-## Integration notes
+```bash
+cp .env.example .env
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload
+```
 
-Community, profile, AI/fit and publishing interactions are currently frontend demos. Authentication, catalog APIs, persistent wishlist/bag, AI inference, creator payments, post uploads, comments and community data need backend integration. Demo product imagery currently uses Unsplash.
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-## Backend (FastAPI + PostgreSQL)
+API documentation is available at `http://localhost:8000/docs` outside production. PostgreSQL is bound to localhost only by the Compose configuration. The root `.env` configures Compose; `backend/.env` configures FastAPI. Keep their database credentials aligned if you change the defaults.
 
-The backend foundation lives in [`backend/`](./backend/). It includes an async FastAPI application, PostgreSQL/SQLAlchemy session setup, Alembic migration configuration, health endpoints and tests.
+To stop PostgreSQL without deleting data, run `docker compose down`. To permanently delete the local database volume, run `docker compose down -v`.
 
-See [`backend/README.md`](./backend/README.md) for local setup, database startup, API documentation and quality checks. The frontend remains runnable independently with `npm install` and `npm run dev`.
+## Project structure
+
+- `src/` — React pages, shared components, styles and API client.
+- `backend/app/` — FastAPI routes, models, schemas and services.
+- `backend/migrations/` — Alembic database migrations.
+- `docs/` — feature specification, integration notes and audit records.
+
+## Hackathon boundaries
+
+No real payment collection or payment-provider integration is required for this project. Checkout creates an unpaid demo order record only. Inventory is checked but not reserved. The Stylist uses deterministic catalog ranking, and Smart Fit uses a simple size-match baseline. These limitations are intentional and are described in the backend documentation.
