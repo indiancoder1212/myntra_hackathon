@@ -36,5 +36,6 @@ def test_production_requires_an_explicit_database_url():
         Settings(
             _env_file=None,
             environment="production",
+            database_url="postgresql+asyncpg://audegency:audegency_dev_password@localhost:5432/audegency",
             jwt_secret_key="a-unique-secret-that-is-long-enough-123",
         )
