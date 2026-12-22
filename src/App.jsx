@@ -108,13 +108,20 @@ export default function App() {
   }, [favorites, user]);
 
   const notify = message => setToast(message);
-  const toggleFavorite = id => {
+  const toggleFavorite = async id => {
     const adding = !favorites.includes(id);
-    setFavorites(old => adding ? [...old, id] : old.filter(value => value !== id));
     const product = products.find(item => item.id === id);
+    setFavorites(old => adding ? [...old, id] : old.filter(value => value !== id));
     if (user && product?.apiId) {
-      const action = adding ? api.post("/wishlist/items/" + product.apiId, {}) : api.delete("/wishlist/items/" + product.apiId);
-      action.catch(error => notify(error.message || "Wishlist could not be updated."));
+      try {
+        if (adding) await api.post("/wishlist/items/" + product.apiId, {});
+        else await api.delete("/wishlist/items/" + product.apiId);
+      } catch (error) {
+        setFavorites(old => adding
+          ? old.filter(value => value !== id)
+          : old.includes(id) ? old : [...old, id]);
+        notify(error.message || "Wishlist could not be updated.");
+      }
     }
   };
 
