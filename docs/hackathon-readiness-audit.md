@@ -305,3 +305,38 @@ The new security and data-integrity tests are included in the backend CI suite, 
 
 - Frontend CI runs the production build and dependency audit after these changes.
 - This pass is a source/CSS accessibility and responsive-layout audit. It does not claim pixel-perfect cross-browser verification or a real-device test.
+
+## Tenth audit pass — deployment and demo readiness
+
+### Findings from deployment review
+
+- The repository-root `docker-compose.yml` intentionally provisions PostgreSQL only. It is a local development database service, not a full production stack.
+- Compose uses PostgreSQL 17 Alpine, a named persistent volume, a localhost-only host port, a database-aware readiness check and a required root `.env` password. The Compose validation workflow checks the resolved configuration against `.env.example`.
+- The FastAPI service had no container build definition. Added `backend/Dockerfile` using Python 3.12 slim, a dedicated non-root runtime user and the existing app/migration files.
+- The API container does not run schema migrations at startup. Deployment instructions use a one-off migration/release command to avoid each replica attempting migrations independently.
+- Production settings now normalize the environment name and require explicit non-localhost CORS origins as well as the existing production JWT/database/debug checks. This also ensures docs/OpenAPI are disabled when the environment is supplied with different capitalization.
+- Backend CI now builds the Docker image in addition to migrations, model parity, lint and tests.
+- Added backend `.dockerignore` to keep local environment files, virtual environments, test caches and test sources out of the container build context.
+- Updated root and backend READMEs with the separate frontend/API/database deployment model, required environment variables and migration release step.
+
+### Remaining deployment blockers / operational work
+
+- No frontend Dockerfile or complete all-in-one production Compose stack is provided; deploy the Vite frontend as a static site separately.
+- No cloud provider, domain, TLS termination, managed PostgreSQL instance, secret manager, backups, monitoring, log aggregation or alerting has been configured.
+- No production deployment has been performed from this repository. CI image-build success verifies the Dockerfile builds, not that a cloud deployment is live.
+- The root `.env.example` contains development-only credentials. Replace them for local shared environments and never reuse them in production.
+- There is no tracked `package-lock.json`; frontend CI still uses `npm install`, so dependency resolution is not yet fully reproducible.
+- No seeded demo catalog is guaranteed by migrations. The hackathon demo needs an explicit, repeatable catalog seed/data-import step before presenting product browsing and styling flows.
+- Payment collection, creator payouts, premium entitlement activation, stock reservation and other documented prototype boundaries remain intentionally out of scope.
+
+### Validation
+
+- Compose configuration validation remains enforced by `.github/workflows/compose-check.yml`.
+- Backend CI now additionally runs `docker build -t audegency-api:ci .` from the backend directory.
+- Backend CI still applies migrations, checks Alembic model parity, runs Ruff and pytest.
+- Frontend CI still runs dependency advisory reporting, blocking `npm audit --audit-level=moderate` and the Vite production build.
+- This pass validates deployment configuration and image build in CI. It does not claim a live cloud deployment, browser-based full-stack test or production operational readiness.
+
+### Final hackathon readiness status
+
+The project is a functional, CI-checked hackathon prototype with a documented local setup and a buildable backend container. Before the live demo, configure a reachable API/database, run migrations, load representative catalog data, set the frontend API URL and exact CORS origin, and test the complete demo journey in the target hosting environment.

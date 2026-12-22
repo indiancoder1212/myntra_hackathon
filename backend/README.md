@@ -75,3 +75,41 @@ Production startup rejects the development JWT secret, short JWT secrets, wildca
 ## Quality checks
 
 Run migrations from `backend/` with `alembic upgrade head`. Run `ruff check app tests` and `pytest`. Review generated migrations before applying them.
+
+## Build and run the API container
+
+The backend includes a Dockerfile. Build it from the `backend/` directory:
+
+```bash
+docker build -t audegency-api:local .
+```
+
+Run PostgreSQL separately (the repository-root Compose file starts only the development database), then provide the API container with its runtime environment:
+
+```bash
+docker run --rm -p 8000:8000 \
+  -e ENVIRONMENT=production \
+  -e DEBUG=false \
+  -e DATABASE_URL="postgresql+asyncpg://USER:PASSWORD@HOST:5432/DBNAME" \
+  -e JWT_SECRET_KEY="REPLACE_WITH_A_UNIQUE_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS" \
+  -e CORS_ORIGINS='["https://YOUR-FRONTEND-DOMAIN"]' \
+  audegency-api:local
+```
+
+Before starting the API for the first time or after deploying a schema change, run migrations as a one-off release step using the same image and database environment:
+
+```bash
+docker run --rm --entrypoint alembic \
+  -e ENVIRONMENT=production \
+  -e DEBUG=false \
+  -e DATABASE_URL="postgresql+asyncpg://USER:PASSWORD@HOST:5432/DBNAME" \
+  -e JWT_SECRET_KEY="REPLACE_WITH_A_UNIQUE_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS" \
+  -e CORS_ORIGINS='["https://YOUR-FRONTEND-DOMAIN"]' \
+  audegency-api:local upgrade head
+```
+
+Do not run migrations independently in every API replica. Use a single release/migration job, then start or roll out the API instances. Use a managed PostgreSQL service for a public deployment; the local Compose database is for development and is not a production database backup or high-availability setup.
+
+The frontend is deployed separately as a static Vite site. Set its build-time `VITE_API_BASE_URL` to the public API base URL ending in `/api/v1`. The API must allow the exact frontend origin in `CORS_ORIGINS`. Do not put database credentials or JWT secrets in frontend `VITE_*` variables.
+
+The API image exposes port 8000 and runs as a non-root user. It does not automatically run migrations at container startup.
