@@ -182,7 +182,7 @@ export function CreatorStudio({ onNotify }) {
     </section>
     <section className="creator-metric-grid">
       <article className="creator-metric panel"><Wallet/><span>Total Earnings</span><b>₹24,860</b><small className="positive">↗ 18% this month</small></article>
-      <article className="creator-metric panel"><ShoppingBag/><span>Outfit Purchases</span><b>{(totals.purchases+327-421).toLocaleString("en-IN")}</b><small className="positive">↗ 21% this month</small></article>
+      <article className="creator-metric panel"><ShoppingBag/><span>Outfit Purchases</span><b>327</b><small className="positive">↗ 21% this month</small></article>
       <article className="creator-metric panel"><Eye/><span>Total Views</span><b>{(totals.views+3245100-totals.views).toLocaleString("en-IN")}</b><small className="positive">↗ 36% this month</small></article>
       <article className="creator-metric panel"><Heart/><span>Total Saves</span><b>{(totals.saves+12480-totals.saves).toLocaleString("en-IN")}</b><small className="positive">↗ 28% this month</small></article>
       <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>₹7,420</b><button className="button pink small" onClick={()=>setShowPayout(true)}>Withdraw Earnings</button></article>
