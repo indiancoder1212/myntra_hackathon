@@ -214,7 +214,10 @@ const readCreatorLooks = () => {
 };
 
 export function CreatorStudio({ onNotify }) {
-  const [looks, setLooks] = useState(readCreatorLooks);
+  const { user } = useAuth();
+  const [dashboard, setDashboard] = useState(null);
+  const [creatorLoading, setCreatorLoading] = useState(false);
+  const [looks, setLooks] = useState(() => user ? [] : readCreatorLooks());
   const [activeTab, setActiveTab] = useState("Published");
   const [period, setPeriod] = useState("Last 6 months");
   const [showPayout, setShowPayout] = useState(false);
@@ -224,6 +227,30 @@ export function CreatorStudio({ onNotify }) {
   const [creatorName] = useState("stylewitharjun");
   const [creatorBio, setCreatorBio] = useState("Everyday looks, elevated. ✨");
   const [editingBio, setEditingBio] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setCreatorLoading(true);
+    Promise.all([api.get("/creators/dashboard"), api.get("/outfits")])
+      .then(([data, outfits]) => {
+        if (!active) return;
+        setDashboard(data);
+        const owned = (outfits || []).filter(item => item.creator_user_id === user.id).map(item => ({
+          id: item.id, serverId: item.id, name: item.title, occasion: "Style",
+          views: 0, saves: 0, purchases: 0, status: item.status === "published" ? "Published" : item.status === "archived" ? "Archived" : "Draft",
+          image: item.cover_image_url || "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=500&q=85",
+          date: item.created_at ? new Date(item.created_at).toLocaleDateString("en-IN") : "Recently"
+        }));
+        setLooks(owned);
+      })
+      .catch(error => {
+        if (!active) return;
+        if (error.status === 404) setDashboard({ needsApplication: true });
+        else onNotify(error.message || "Creator dashboard could not be loaded.");
+      })
+      .finally(() => { if (active) setCreatorLoading(false); });
+    return () => { active = false; };
+  }, [user]);
   const visibleLooks = looks.filter(look => activeTab === "All" || look.status === activeTab);
   const totals = looks.reduce((acc, look) => ({ views:acc.views+(look.views||0), saves:acc.saves+(look.saves||0), purchases:acc.purchases+(look.purchases||0) }), {views:0,saves:0,purchases:0});
   const saveLooks = next => { setLooks(next); try { localStorage.setItem("audegency-creator-looks", JSON.stringify(next)); } catch {} };
@@ -232,7 +259,16 @@ export function CreatorStudio({ onNotify }) {
   const requestPayout = event => { event.preventDefault(); setShowPayout(false); onNotify("Payout request saved in this demo. Payment processing requires account verification."); };
   const chartValues = [0,0,0,0,0,0];
   return <div className="content new-page creator-page">
-    <div className="creator-page-heading"><div><span className="eyebrow">✦ STYLE STUDIO / CREATOR TOOLS</span><h1>Creator <em>Studio</em></h1><p>Create, manage and grow your style content on AUDEGENCY.</p></div><Link className="button pink" to="/studio"><Plus size={16}/> Create New Outfit</Link></div>
+    <div className="creator-page-heading"><div><span className="eyebrow">✦ STYLE STUDIO / CREATOR TOOLS</span><h1>Creator <em>Studio</em></h1><p>Create, manage and grow your style content on AUDEGENCY.</p></div><div className="creator-heading-actions">{dashboard?.needsApplication && <button className="button light" onClick={async () => {
+      if (!user) return onNotify("Sign in to apply as a creator.");
+      const handle = window.prompt("Choose your creator handle (letters, numbers and underscores)");
+      if (!handle?.trim()) return;
+      try { const result = await api.post("/creators/apply", { handle: handle.trim(), bio: creatorBio }); setDashboard({ creator: result, available_balance: 0, ledger: [], note: "Application submitted for review." }); onNotify("Creator application submitted for review."); }
+      catch (error) { onNotify(error.message || "Creator application could not be submitted."); }
+    }}>Apply as Creator</button>}<Link className="button pink" to="/studio"><Plus size={16}/> Create New Outfit</Link></div></div>
+    {creatorLoading && <p className="muted-note">Loading creator account…</p>}
+    {dashboard?.creator && <p className="creator-demo-note">Creator account: @{dashboard.creator.handle} · {dashboard.creator.status}. {dashboard.note || ""}</p>}
+    {!user && <p className="creator-demo-note">Sign in to view your creator dashboard. Demo figures below are not account earnings.</p>}
     <section className="creator-profile-card panel">
       <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=220&q=85" alt="Creator profile"/>
       <div className="creator-profile-copy"><h2>@{creatorName} <BadgeCheck size={17}/></h2><span>Fashion Creator · Since Mar 2025</span>{editingBio ? <form onSubmit={e=>{e.preventDefault();setEditingBio(false);onNotify("Creator bio updated");}}><input value={creatorBio} onChange={e=>setCreatorBio(e.target.value)}/><button className="button pink small">Save</button></form> : <p>“{creatorBio}”</p>}</div>
@@ -245,7 +281,7 @@ export function CreatorStudio({ onNotify }) {
       <article className="creator-metric panel"><ShoppingBag/><span>Demo Purchases</span><b>{totals.purchases.toLocaleString("en-IN")}</b><small className="positive">↗ 21% this month</small></article>
       <article className="creator-metric panel"><Eye/><span>Total Views</span><b>{totals.views.toLocaleString("en-IN")}</b><small className="positive">↗ 36% this month</small></article>
       <article className="creator-metric panel"><Heart/><span>Total Saves</span><b>{totals.saves.toLocaleString("en-IN")}</b><small className="positive">↗ 28% this month</small></article>
-      <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>₹0</b><button className="button pink small" onClick={()=>setShowPayout(true)}>Request Payout</button></article>
+      <article className="creator-metric creator-balance panel"><CircleDollarSign/><span>Available Balance</span><b>{money(Number(dashboard?.available_balance || 0))}</b><small>{dashboard?.ledger?.length || 0} ledger entries</small><button className="button pink small" onClick={()=>onNotify(dashboard?.note || "Payout processing is not configured yet.")}>Payout status</button></article>
     </section>
     <div className="creator-dashboard-grid">
       <section className="creator-looks-panel panel">
@@ -285,6 +321,9 @@ const creators = [
 const feedTabs = ["For You","Trending","Following","Outfit Ideas","Style Tips","Lookbooks","Challenges"];
 
 export function Community({ onNotify }) {
+  const { user } = useAuth();
+  const [serverPosts, setServerPosts] = useState([]);
+  const [feedLoading, setFeedLoading] = useState(false);
   const [activeTab, setActiveTab] = useState(window.location.pathname === "/lookbooks" || new URLSearchParams(window.location.search).get("tab") === "lookbooks" ? "Lookbooks" : "For You");
   const [category, setCategory] = useState("All Posts");
   const [occasion, setOccasion] = useState("All");
@@ -296,7 +335,33 @@ export function Community({ onNotify }) {
   useEffect(() => { try { localStorage.setItem("audegency-community-saved", JSON.stringify(saved)); } catch {} }, [saved]);
   useEffect(() => { try { localStorage.setItem("audegency-community-following", JSON.stringify(following)); } catch {} }, [following]);
   const [communityLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").map(look => ({ id:look.id, creator:look.creator || "stylewitharjun", time:"Just now", title:look.title || look.name, tags:"#AUDEGENCY #Outfit", image:look.image, likes:"0", comments:0, kind:"Outfits", occasion:look.occasion || "Casual" })); } catch { return []; } });
-  const visiblePosts = [...communityLooks, ...communityPosts].filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setFeedLoading(true);
+    api.get("/community/posts?page=1")
+      .then(rows => {
+        if (!active) return;
+        setServerPosts((rows || []).map(post => ({
+          id: post.id,
+          creator: "member-" + String(post.author_user_id || "").slice(0, 6),
+          time: post.published_at ? new Date(post.published_at).toLocaleDateString("en-IN") : "Recently",
+          title: post.caption || "Shared an AUDEGENCY look",
+          tags: "#AUDEGENCY #Community",
+          image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+          likes: "—",
+          comments: 0,
+          kind: "Outfits",
+          occasion: "Casual",
+          serverBacked: true
+        })));
+      })
+      .catch(error => onNotify(error.message || "Community feed could not be loaded."))
+      .finally(() => { if (active) setFeedLoading(false); });
+    return () => { active = false; };
+  }, [user]);
+  const feedSource = serverPosts.length ? [...serverPosts, ...communityPosts] : [...communityLooks, ...communityPosts];
+  const visiblePosts = feedSource.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
   const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
 
   return <div className="content new-page community-page">
@@ -307,7 +372,21 @@ export function Community({ onNotify }) {
     </section>
     <div className="community-toolbar">
       <div className="community-tabs">{feedTabs.map(tab => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div>
-      <button className="button pink small" onClick={() => onNotify("Post creation will connect to your account and media upload")}>＋ Create Post</button>
+      <button className="button pink small" onClick={async () => {
+        if (!user) return onNotify("Sign in to publish a community post.");
+        const caption = window.prompt("Write a caption for your post");
+        if (!caption?.trim()) return;
+        try {
+          const created = await api.post("/community/posts", { caption: caption.trim() });
+          setServerPosts(current => [{
+            id: created.id, creator: "member-" + String(created.author_user_id || user.id || "").slice(0, 6),
+            time: "Just now", title: created.caption || caption.trim(), tags: "#AUDEGENCY #Community",
+            image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+            likes: "—", comments: 0, kind: "Outfits", occasion: "Casual", serverBacked: true
+          }, ...current]);
+          onNotify("Your post was published.");
+        } catch (error) { onNotify(error.message || "Post could not be published."); }
+      }}>＋ Create Post</button>
     </div>
     <div className="community-layout">
       <aside className="community-left panel">
@@ -326,10 +405,24 @@ export function Community({ onNotify }) {
         </div>
         <div className="community-feed-title"><div><h2>{activeTab === "For You" ? "Made for your feed" : activeTab}</h2><p>Discover new creators and outfit inspiration.</p></div><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search community posts"/></div>
         <div className="community-post-grid">
+          {feedLoading && <p className="muted-note">Loading your community feed…</p>}
           {visiblePosts.map(post => <article className="community-post panel" key={post.id}>
             <div className="post-author"><img src={creators.find(person => person.name === post.creator)?.image || post.image} alt=""/><div><b>{post.creator}</b><small>{post.time}</small></div><button onClick={() => toggle(setFollowing, post.creator)}>{following.includes(post.creator) ? "Following" : "Follow"}</button></div>
             <Link className="post-photo" to={"/outfit/" + post.id}><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></Link>
-            <div className="post-body"><Link className="post-title-link" to={"/outfit/" + post.id}><b>{post.title}</b></Link><p>{post.tags}</p><div className="post-actions"><button onClick={() => toggle(setLikes, post.id)} className={likes.includes(post.id) ? "liked" : ""}><Heart size={16} fill={likes.includes(post.id) ? "currentColor" : "none"}/> {likes.includes(post.id) ? "Liked" : "Like"}</button><button onClick={() => onNotify("Comments will be available when community accounts are connected")}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={() => toggle(setSaved, post.id)}><Bookmark size={15}/></button></div></div>
+            <div className="post-body"><Link className="post-title-link" to={"/outfit/" + post.id}><b>{post.title}</b></Link><p>{post.tags}</p><div className="post-actions"><button onClick={async () => {
+                if (post.serverBacked) {
+                  if (!user) return onNotify("Sign in to like community posts.");
+                  try { const result = await api.post("/community/posts/" + post.id + "/like", {}); setLikes(current => result.liked ? [...current, post.id] : current.filter(id => id !== post.id)); }
+                  catch (error) { onNotify(error.message || "Like could not be saved."); }
+                } else toggle(setLikes, post.id);
+              }} className={likes.includes(post.id) ? "liked" : ""}><Heart size={16} fill={likes.includes(post.id) ? "currentColor" : "none"}/> {likes.includes(post.id) ? "Liked" : "Like"}</button><button onClick={async () => {
+                if (!post.serverBacked) return onNotify("Comments are available on account-backed posts.");
+                if (!user) return onNotify("Sign in to comment.");
+                const body = window.prompt("Write a comment");
+                if (!body?.trim()) return;
+                try { await api.post("/community/posts/" + post.id + "/comments", { body: body.trim() }); onNotify("Comment added."); }
+                catch (error) { onNotify(error.message || "Comment could not be added."); }
+              }}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={() => toggle(setSaved, post.id)}><Bookmark size={15}/></button></div></div>
           </article>)}
           {!visiblePosts.length && <div className="empty-inline"><b>No posts found</b><span>Try another community tab or search term.</span></div>}
         </div>
@@ -348,20 +441,57 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
   const [prompt, setPrompt] = useState("");
   const [occasion, setOccasion] = useState("Casual");
   const [generated, setGenerated] = useState(false);
-  const recommendations = products.filter(product => product.occasion.includes(occasion)).slice(0, 3);
+  const [loading, setLoading] = useState(false);
+  const [recommendations, setRecommendations] = useState([]);
+  const [source, setSource] = useState("preview");
+  const generateIdeas = async () => {
+    if (loading) return;
+    setLoading(true);
+    setGenerated(false);
+    try {
+      const params = new URLSearchParams({ page: "1", page_size: "12", occasion });
+      if (prompt.trim()) params.set("search", prompt.trim().split(/\\s+/).slice(0, 5).join(" "));
+      const [page, categories] = await Promise.all([
+        api.get("/catalog/products?" + params.toString(), { auth: false }),
+        api.get("/catalog/categories", { auth: false })
+      ]);
+      const categoryNames = new Map((categories || []).map(item => [item.id, item.name]));
+      const mapped = (page.items || []).map(item => {
+        const variants = item.variants || [];
+        const price = variants.length ? Math.min(...variants.map(variant => Number(variant.price))) : 0;
+        const primary = (item.images || []).find(image => image.is_primary) || item.images?.[0];
+        return { id: item.slug, apiId: item.id, slug: item.slug, brand: item.brand || "AUDEGENCY",
+          name: item.name, category: categoryNames.get(item.category_id) || "All",
+          occasion: item.occasion_tags || [occasion], department: item.gender_target || "Unisex",
+          price, mrp: price, rating: 0, reviews: "Catalog match", badge: null,
+          image: primary?.image_url || "", sizes: [...new Set(variants.map(v => v.size).filter(Boolean))], variants };
+      }).filter(item => item.image);
+      setRecommendations(mapped);
+      setSource("backend");
+      setGenerated(true);
+      onNotify(mapped.length ? "Catalog-based outfit suggestions are ready." : "No catalog matches found. Try a broader style description.");
+    } catch (error) {
+      const fallback = products.filter(product => product.occasion.includes(occasion) &&
+        (!prompt.trim() || (product.name + " " + product.brand + " " + product.category).toLowerCase().includes(prompt.trim().toLowerCase().split(/\\s+/)[0]))).slice(0, 4);
+      setRecommendations(fallback);
+      setSource("preview");
+      setGenerated(true);
+      onNotify("Live catalog unavailable; showing clearly labelled preview suggestions.");
+    } finally { setLoading(false); }
+  };
   return <div className="content new-page ai-page">
     <section className="feature-hero ai-hero">
       <div className="feature-hero-copy"><span className="eyebrow">✦ AUDEGENCY AI</span><h1>Your personal <em>AI Stylist.</em></h1><p>Describe the vibe, occasion or outfit you have in mind. Get styling inspiration tailored to your brief.</p></div>
       <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85" alt="Fashion styling inspiration"/>
     </section>
     <section className="ai-workspace panel">
-      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Tell AI Stylist what you're dressing for. This is a UI preview; live AI generation can be connected later.</p></div></div>
+      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Suggestions are matched against the live product catalog. Generative AI outfit reasoning is not enabled until an AI provider is configured.</p></div></div>
       <label className="ai-field-label" htmlFor="ai-style-prompt">Describe your style</label>
       <textarea id="ai-style-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="e.g. A relaxed but polished outfit for a weekend brunch..." rows={4}/>
       <div className="ai-occasion"><b>Occasion</b><div>{["Casual","Office","Party","Ethnic","Travel"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => {setOccasion(item);setGenerated(false);}}>{item}</button>)}</div></div>
-      <button className="button dark" onClick={() => {setGenerated(true);onNotify("Your AI styling preview is ready");}}><WandSparkles size={16}/> Generate outfit ideas</button>
+      <button className="button dark" disabled={loading} onClick={generateIdeas}><WandSparkles size={16}/> {loading ? "Finding matches…" : "Find outfit ideas"}</button>
     </section>
-    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={prompt.trim() || "A few pieces to start building your look."}/><div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div></section>}
+    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={(prompt.trim() || "A few pieces to start building your look.") + (source === "backend" ? " · Live catalog matches" : " · Preview catalog")}/>{recommendations.length ? <div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div> : <div className="empty-inline"><b>No matching products found</b><span>Try a different occasion or a broader description.</span></div>}</section>}
   </div>;
 }
 
@@ -373,20 +503,37 @@ const profileLooks = [
 ];
 
 export function Profile({ favorites = [], onNotify }) {
+  const { user } = useAuth();
+  const [serverOrders, setServerOrders] = useState([]);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("Overview");
   const [displayName, setDisplayName] = useState("stylewithriya");
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
   const [studioDrafts] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-studio-drafts") || "[]"); } catch { return []; } });
   const [publishedLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]"); } catch { return []; } });
-  const [orders] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-orders") || "[]"); } catch { return []; } });
+  const [orders, setOrders] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-orders") || "[]"); } catch { return []; } });
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setProfileLoading(true);
+    Promise.all([api.get("/profile"), api.get("/orders")]).then(([profile, rows]) => {
+      if (!active) return;
+      setDisplayName(profile.display_name || profile.username || user.username || user.email || "AUDEGENCY member");
+      setDraftName(profile.display_name || profile.username || user.username || "");
+      setServerOrders(rows || []);
+      setOrders([]);
+    }).catch(error => onNotify(error.message || "Account profile could not be loaded."))
+      .finally(() => { if (active) setProfileLoading(false); });
+    return () => { active = false; };
+  }, [user]);
   const tabs = ["Overview","My Outfits","Saved","Wishlist","Lookbooks","Orders","Achievements"];
   const accountLinks = ["Profile","My Orders","Wishlist","Saved Outfits","Lookbooks","Settings","Help & Support","Logout"];
   const wishlistProducts = products.filter(product => favorites.includes(product.id));
   return <div className="content new-page profile-page">
     <section className="profile-hero">
       <img className="profile-avatar-large" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=260&q=85" alt="Profile avatar"/>
-      <div className="profile-intro"><h1>{displayName} <span>✓</span></h1><p>Fashion enthusiast <i/> Your AUDEGENCY style story</p><p>Creating looks, exploring styles and sharing fashion inspiration. ✨</p><div className="profile-actions"><button className="button dark small" onClick={() => { setEditing(!editing); setDraftName(displayName); }}>{editing ? "Cancel edit" : "Edit Profile"}</button><button className="button light small" onClick={() => onNotify("Profile share link will be available after account setup")}><Share2 size={15}/> Share</button></div>{editing && <form className="profile-edit" onSubmit={event => { event.preventDefault(); setDisplayName(draftName.trim() || displayName); setEditing(false); onNotify("Demo profile updated"); }}><input value={draftName} onChange={event => setDraftName(event.target.value)} aria-label="Display name"/><button className="button pink small">Save</button></form>}</div>
+      <div className="profile-intro"><h1>{displayName} <span>✓</span></h1><p>Fashion enthusiast <i/> Your AUDEGENCY style story</p><p>Creating looks, exploring styles and sharing fashion inspiration. ✨</p><div className="profile-actions"><button className="button dark small" onClick={() => { setEditing(!editing); setDraftName(displayName); }}>{editing ? "Cancel edit" : "Edit Profile"}</button><button className="button light small" onClick={() => onNotify("Profile share link will be available after account setup")}><Share2 size={15}/> Share</button></div>{editing && <form className="profile-edit" onSubmit={async event => { event.preventDefault(); const nextName = draftName.trim() || displayName; try { if (user) await api.patch("/profile", { display_name: nextName }); setDisplayName(nextName); setEditing(false); onNotify(user ? "Profile updated." : "Demo profile updated on this device."); } catch (error) { onNotify(error.message || "Profile could not be updated."); } }}><input value={draftName} onChange={event => setDraftName(event.target.value)} aria-label="Display name"/><button className="button pink small">Save</button></form>}</div>
       <div className="profile-stats"><div><b>12</b><span>Outfits Created</span></div><div><b>48</b><span>Following</span></div><div><b>12.5K</b><span>Likes</span></div></div><span className="profile-script">Fashion<br/>Beyond Limits</span>
     </section>
     <div className="profile-tabs">{tabs.map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={activeTab === tab ? "active" : ""}>{tab}</button>)}</div>
@@ -416,7 +563,7 @@ export function Profile({ favorites = [], onNotify }) {
         {activeTab === "Saved" && <section className="panel profile-tab-panel"><SectionHeading title="Saved Collections" subtitle="Your saved outfit drafts"/>{studioDrafts.length ? <div className="profile-look-grid">{studioDrafts.map(draft => <button className="profile-look" key={draft.id} onClick={() => onNotify("Draft saved on this device — open Style Studio to continue editing")}><img src={products.find(product => product.id === draft.productIds[0])?.image || profileLooks[0].image} alt=""/><b>{draft.name}</b><small>{money(draft.total)} · Saved draft</small></button>)}</div> : <div className="empty-inline"><Bookmark/><b>No saved outfit drafts yet</b><span>Save an outfit in Style Studio to see it here.</span></div>}</section>}
         {activeTab === "Wishlist" && <section className="panel profile-tab-panel"><SectionHeading title="Your Wishlist" subtitle={wishlistProducts.length + " saved products"}/>{wishlistProducts.length ? <div className="profile-wishlist-grid">{wishlistProducts.map(product => <article key={product.id}><img src={product.image} alt={product.name}/><b>{product.brand}</b><span>{product.name}</span></article>)}</div> : <div className="empty-inline"><Heart/><b>Your wishlist is waiting</b><span>Save products from Explore to see them here.</span><Link to="/explore">Explore styles <ArrowRight size={13}/></Link></div>}</section>}
         {activeTab === "Lookbooks" && <section className="panel profile-tab-panel"><SectionHeading title="Lookbooks" subtitle="Curated outfit inspiration"/><div className="profile-look-grid">{lookbooks.map(look => <button className="profile-look" key={look.title}><img src={look.image} alt=""/><b>{look.title}</b><small>{look.subtitle}</small></button>)}</div></section>}
-        {activeTab === "Orders" && <section className="panel profile-tab-panel"><SectionHeading title="My Orders" subtitle="Orders created in this browser demo"/>{orders.length ? <div className="profile-orders-list">{orders.map(order=><article key={order.id}><div className="profile-order-heading"><b>{order.id}</b><span>{new Date(order.createdAt).toLocaleDateString("en-IN")}</span><strong>{money(order.total)}</strong></div><small>{order.status} · {order.paymentMethod}</small><div className="profile-order-items">{order.items.map((item,index)=><div key={item.productId+"-"+index}><span>{item.brand} · {item.productName} × {item.quantity}</span>{item.outfitId && <small>Creator @{item.creatorId || "unknown"} · Outfit {item.outfitId}</small>}</div>)}</div></article>)}</div> : <div className="empty-inline"><Package/><b>No orders yet</b><span>Your demo orders will appear here after checkout.</span><Link to="/explore">Explore products <ArrowRight size={13}/></Link></div>}</section>}
+        {activeTab === "Orders" && <section className="panel profile-tab-panel"><SectionHeading title="My Orders" subtitle={user ? "Orders linked to your account" : "Orders created in this browser demo"}/>{(user ? serverOrders : orders).length ? <div className="profile-orders-list">{(user ? serverOrders : orders).map(order=><article key={order.id || order.order_number}><div className="profile-order-heading"><b>{order.order_number || order.id}</b><span>{new Date(order.placed_at || order.createdAt || Date.now()).toLocaleDateString("en-IN")}</span><strong>{money(Number(order.grand_total ?? order.total ?? 0))}</strong></div><small>{order.status}{order.payment_status ? " · "+order.payment_status : order.paymentMethod ? " · "+order.paymentMethod : ""}</small>{order.items?.length > 0 && <div className="profile-order-items">{order.items.map((item,index)=><div key={(item.id || item.productId || index)+"-"+index}><span>{item.product_name || item.productName || "Order item"} × {item.quantity}</span></div>)}</div>}</article>)}</div> : <div className="empty-inline"><Package/><b>No orders yet</b><span>{user ? "Your account orders will appear here after checkout." : "Your demo orders will appear here after checkout."}</span><Link to="/explore">Explore products <ArrowRight size={13}/></Link></div>}</section>}
         {activeTab === "Achievements" && <section className="panel profile-tab-panel"><SectionHeading title="Your Achievements" subtitle="Milestones from your style journey"/><div className="achievement-large">{["Style Creator","Community Star","Trendsetter","Challenge Champion"].map((item,i)=><div key={item}><span>{["★","✦","♛","🏆"][i]}</span><b>{item}</b><small>{["Create 5 outfits","Get 1K likes","Be in top 10","Complete 3 challenges"][i]}</small></div>)}</div></section>}
       </main>
     </div>
@@ -424,13 +571,46 @@ export function Profile({ favorites = [], onNotify }) {
 }
 
 export function SmartFit({ onNotify }) {
+  const { user } = useAuth();
+  const [serverProfileId, setServerProfileId] = useState(null);
   const [step,setStep]=useState(1), [shoppingFor,setShoppingFor]=useState("Men"), [height,setHeight]=useState(""), [unit,setUnit]=useState("cm");
   const [measurements,setMeasurements]=useState({chest:"",waist:"",hip:"",shoulder:""});
   const [category,setCategory]=useState("Tops"), [occasion,setOccasion]=useState("Casual"), [usualSize,setUsualSize]=useState("M"), [fit,setFit]=useState("Regular");
   const [saved,setSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem("audegency-fit-profile")||"null")}catch{return null}});
   const recommendations=products.filter(p=>(p.category===category||(category==="Tops"&&p.category==="Ethnic"))&&p.occasion.includes(occasion)).slice(0,3);
   const updateMeasurement=(key,value)=>setMeasurements(v=>({...v,[key]:value}));
-  const saveProfile=()=>{const profile={shoppingFor,height,unit,measurements,category,occasion,usualSize,fit,updatedAt:new Date().toISOString()};try{localStorage.setItem("audegency-fit-profile",JSON.stringify(profile));setSaved(profile);onNotify("Your fit preferences were saved on this device")}catch{onNotify("Could not save your fit profile. Check device storage and try again.")}};
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api.get("/fit/profiles").then(rows => {
+      if (!active || !rows?.length) return;
+      const latest = rows[0];
+      setServerProfileId(latest.id);
+      setUsualSize(latest.usual_size || "Not sure");
+      setFit(latest.fit_preference || "Regular");
+      setHeight(latest.height_cm ? String(latest.height_cm) : "");
+      const stored = latest.measurements || {};
+      setMeasurements({ chest: stored.chest || "", waist: stored.waist || "", hip: stored.hip || "", shoulder: stored.shoulder || "" });
+      setSaved({ ...latest, shoppingFor: stored.shoppingFor || "Men", unit: "cm", category: stored.category || "Tops", occasion: stored.occasion || "Casual" });
+    }).catch(error => onNotify(error.message || "Saved fit profile could not be loaded."));
+    return () => { active = false; };
+  }, [user]);
+  const saveProfile=async()=>{
+    const profile={shoppingFor,height,unit,measurements,category,occasion,usualSize,fit,updatedAt:new Date().toISOString()};
+    try {
+      localStorage.setItem("audegency-fit-profile",JSON.stringify(profile));
+      setSaved(profile);
+      if (user) {
+        const heightCm = height ? Number(unit === "in" ? Number(height) * 2.54 : height) : null;
+        const storedMeasurements = { ...measurements, shoppingFor, category, occasion, unit };
+        const payload = { label: "My fit preferences", height_cm: heightCm, usual_size: usualSize === "Not sure" ? null : usualSize, fit_preference: fit, measurements: storedMeasurements };
+        const savedProfile = await api.post("/fit/profiles", payload);
+        setServerProfileId(savedProfile.id);
+        const result = await api.post("/fit/profiles/" + savedProfile.id + "/recommendations", {});
+        onNotify("Fit preferences saved. " + (result.items?.length || 0) + " basic size matches found.");
+      } else onNotify("Fit preferences saved on this device. Sign in to sync them.");
+    } catch(error) { onNotify(error.message || "Could not save your fit profile."); }
+  };
   const loadProfile=()=>{if(!saved)return;setShoppingFor(saved.shoppingFor||"Men");setHeight(saved.height||"");setUnit(saved.unit||"cm");setMeasurements(saved.measurements||{chest:"",waist:"",hip:"",shoulder:""});setCategory(saved.category||"Tops");setOccasion(saved.occasion||"Casual");setUsualSize(saved.usualSize||"M");setFit(saved.fit||"Regular");setStep(1);onNotify("Saved fit profile loaded")};
   const steps=["Basic Details","Measurements","Fit Preference","Recommendation"];
   return <div className="content new-page smartfit-page">
