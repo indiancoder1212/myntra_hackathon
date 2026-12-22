@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X, BarChart3, Eye, Wallet, TrendingUp, BadgeCheck, CalendarDays, CreditCard, Package, MoreHorizontal, Pencil, Archive, Trash2, Download, Users, ExternalLink, CircleDollarSign } from "lucide-react";
+import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X, BarChart3, Eye, Wallet, TrendingUp, BadgeCheck, CalendarDays, CreditCard, Package, MoreHorizontal, Pencil, Archive, Trash2, Download, Users, ExternalLink, CircleDollarSign, ShieldCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ProductCard, SectionHeading } from "./components";
 import { lookbooks, products } from "./data";
@@ -73,6 +73,7 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
 
     <section className="studio-workbench" id="studio-workbench">
       <aside className="studio-picker panel">
+        <Link className="studio-creator-entry" to="/creator-studio"><span><BarChart3 size={17}/></span><b>Creator Studio</b><small>Creator tools</small><ArrowRight size={14}/></Link>
         <div className="studio-tabs">
           {["Categories", "Lookbooks", "Saved Outfits"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}
         </div>
