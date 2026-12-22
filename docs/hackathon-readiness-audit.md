@@ -210,3 +210,35 @@ The current `docker-compose.yml` was re-read during this pass. It contains a Pos
 - Checkout remains an unpaid pending-order demonstration. The test verifies that payment is not collected; no payment-provider integration was added.
 - Inventory is checked for availability but is not reserved.
 - This test does not establish production readiness, payment correctness, browser-level UI correctness, media upload behavior, or full creator revenue/payout functionality.
+
+
+## Seventh audit pass — frontend/backend interaction integrity
+
+### Integration defects corrected
+
+1. **Product variant selection:** product detail pages now derive colour choices from the selected product's actual backend variants and selected size, rather than assuming every product has the same five colours. Changing products resets the selected size, colour, quantity and gallery state.
+2. **Reliable add-to-cart result:** the shared add-to-cart function now returns a success/failure result. The product page waits for the backend request before navigating on “Buy Now”, and does not navigate when the variant is unavailable or the request fails.
+3. **Outfit add-to-cart variant matching:** the “As shown” colour used by outfit detail pages is now treated as an unspecified colour when selecting a real backend variant. “Add Entire Outfit” waits for the individual results and reports full or partial success instead of claiming every item was added.
+4. **Account cart totals:** signed-in cart totals now use the same zero delivery fee and zero platform fee shown by account checkout. Coupon discounts are restricted to the local guest preview because the backend order endpoint does not accept or calculate coupon codes.
+5. **Account checkout selection:** the account cart no longer offers partial-item selection because the current backend checkout endpoint converts the entire account cart into one order. The checkout action also guards against an incomplete selection state.
+
+### Integration boundaries found during review
+
+- Explore currently filters the first 100 catalog products already loaded by the frontend; it does not request every filter/search change from the backend or page through the full server catalog. This is a known scale and completeness limitation, not a server-side catalog API defect.
+- Product detail reviews, delivery/return copy and FAQs are sample content; there is no review or returns workflow connected to the backend.
+- Outfit detail likes, follows, saves and comments are local preview interactions. The Community page has account-backed like/save/follow/comment endpoints, but those outfit-detail controls have not yet been connected to them.
+- Community trending creator discovery and challenge participation remain preview controls because the current UI uses sample creator/challenge data.
+- Creator payout requests, profile sharing, sample activity/achievement metrics and social sharing are not real backend operations. The UI messages identify several of these as preview or unavailable behavior.
+- Smart Fit stores account preferences and requests deterministic baseline catalog matches; it is not an AI inference service or guaranteed size recommendation.
+
+### Validation
+
+- The changes are checked by the frontend production-build workflow on the audit pull request.
+- The backend-backed user journey remains covered by the PostgreSQL integration test added in Pass 6.
+- No payment provider, paid subscription activation, creator payout or stock reservation has been introduced.
+
+### Next integration work
+
+- If the hackathon catalog contains more than 100 products, connect Explore filters/search/pagination to the catalog API rather than filtering only the first frontend-loaded page.
+- Connect outfit detail social controls to the same account-backed community APIs, or label them as local preview controls consistently.
+- Keep the remaining sample creator, challenge, reviews, profile metrics and share actions explicitly identified as demo behavior.

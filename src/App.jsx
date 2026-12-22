@@ -141,31 +141,32 @@ export default function App() {
   };
 
   const addToBag = async (product, options = {}) => {
-    if (!product?.id) return;
+    if (!product?.id) return false;
     const quantity = Math.max(1, Math.min(10, Number(options.quantity) || 1));
     if (user && (!product.apiId || !product.variants?.length)) {
       notify("This is a preview-only product and cannot be added to your account cart yet.");
-      return;
+      return false;
     }
     if (user && product.variants?.length) {
       const matchingVariants = product.variants.filter(item =>
         (!options.size || item.size === options.size) &&
-        (!options.color || item.color === options.color)
+        (!options.color || options.color === "As shown" || item.color === options.color)
       );
       const variant = matchingVariants[0];
       if (!variant) {
         notify("That size and colour combination is not available. Please choose an available option.");
-        return;
+        return false;
       }
       try {
         await api.post("/cart/items", { variant_id: variant.id, quantity });
         const serverCart = await api.get("/cart");
         setCart(normalizeCart(serverCart));
         notify(product.name + " added to your bag");
+        return true;
       } catch (error) {
         notify(error.message || "Could not add this item to your bag.");
+        return false;
       }
-      return;
     }
     const lineOptions = {
       productId: product.id,
@@ -185,6 +186,7 @@ export default function App() {
       return [...current, { ...lineOptions, lineId: (globalThis.crypto?.randomUUID?.() || "line-" + Date.now() + "-" + Math.random().toString(36).slice(2)), quantity, selected: true, addedAt: new Date().toISOString() }];
     });
     notify(product.name + " added to your preview bag");
+    return true;
   };
 
   const updateServerCartItem = async (line, quantity) => {
