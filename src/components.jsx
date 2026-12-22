@@ -23,7 +23,7 @@ export function Header({ query, setQuery, bagCount }) {
     <div className="desktop-header">
       <Brand />
       <nav className="main-nav" aria-label="Main navigation">
-        {nav.map(([label, to]) => <Link key={label} to={to} className={location.pathname === to.split("?")[0] ? "active" : ""}>{label}</Link>)}
+        {nav.map(([label, to]) => <Link key={label} to={to} className={(label === "Lookbooks" ? location.pathname === "/community" && new URLSearchParams(location.search).get("tab") === "lookbooks" : label === "Community" ? location.pathname === "/community" && new URLSearchParams(location.search).get("tab") !== "lookbooks" : location.pathname === to.split("?")[0]) ? "active" : ""}>{label}</Link>)}
       </nav>
       <form className="searchbar desktop-search" onSubmit={submit}>
         <Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products, outfits..." aria-label="Search"/>
