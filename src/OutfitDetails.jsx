@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Heart, MessageCircle, Pencil, Share2, ShoppingBag, Sparkles, Star } from "lucide-react";
 import { products } from "./data";
+import { api } from "./api";
 import "./outfit-details.css";
 
 const money = value => new Intl.NumberFormat("en-IN", { style:"currency", currency:"INR", maximumFractionDigits:0 }).format(value);
@@ -22,6 +23,48 @@ export function OutfitDetails({ onNotify, addToBag }) {
     try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").find(look => String(look.id) === String(outfitId)); }
     catch { return null; }
   })();
+  const [serverData, setServerData] = useState(null);
+  const [serverProducts, setServerProducts] = useState([]);
+  useEffect(() => {
+    let active = true;
+    setServerData(null);
+    setServerProducts([]);
+    if (outfitCatalog[outfitId] || publishedLook) return () => { active = false; };
+    Promise.all([
+      api.get("/outfits/" + outfitId),
+      api.get("/catalog/products?page=1&page_size=100", { auth: false })
+    ]).then(([detail, catalog]) => {
+      if (!active) return;
+      const productMap = new Map((catalog.items || []).map(product => [product.id, product]));
+      const mappedProducts = (detail.items || []).map(item => {
+        const source = productMap.get(item.product_id);
+        if (!source) return null;
+        const variants = source.variants || [];
+        const price = variants.length ? Math.min(...variants.map(variant => Number(variant.price))) : 0;
+        const primary = (source.images || []).find(image => image.is_primary) || source.images?.[0];
+        return {
+          id: source.slug, apiId: source.id, slug: source.slug, name: source.name,
+          brand: source.brand || "AUDEGENCY", category: "All", occasion: source.occasion_tags || [],
+          department: source.gender_target || "Unisex", price, mrp: price, rating: 0,
+          reviews: "Catalog item", badge: null, image: primary?.image_url || "",
+          sizes: [...new Set(variants.map(variant => variant.size).filter(Boolean))], variants
+        };
+      }).filter(Boolean);
+      setServerProducts(mappedProducts);
+      const outfit = detail.outfit;
+      setServerData({
+        title: outfit.title, creator: "AUDEGENCY member", followers: "Community",
+        image: outfit.cover_image_url || mappedProducts[0]?.image || outfitCatalog["post-1"].image,
+        description: outfit.description || "A community-created outfit published with AUDEGENCY.",
+        occasion: "Community", style: "Creator styling", season: "All Season",
+        fit: "Creator selected", ids: mappedProducts.map(product => product.id),
+        likes: "—", comments: 0
+      });
+    }).catch(error => {
+      if (active) console.warn("Could not load account-backed outfit.", error);
+    });
+    return () => { active = false; };
+  }, [outfitId]);
   const data = outfitCatalog[outfitId] || (publishedLook ? {
     title: publishedLook.title || publishedLook.name || "Community Outfit",
     creator: publishedLook.creator || "stylewitharjun",
@@ -35,10 +78,10 @@ export function OutfitDetails({ onNotify, addToBag }) {
     ids: publishedLook.productIds || [],
     likes: "0",
     comments: 0
-  } : null);
-  const items = useMemo(() => (data?.ids || []).map(id => products.find(product => product.id === id)).filter(Boolean), [data]);
+  } : serverData);
+  const items = useMemo(() => serverProducts.length ? serverProducts : (data?.ids || []).map(id => products.find(product => product.id === id)).filter(Boolean), [data, serverProducts]);
   const [selected, setSelected] = useState(() => data?.ids || []);
-  useEffect(() => { setSelected(data?.ids || []); }, [outfitId]);
+  useEffect(() => { setSelected(data?.ids || []); }, [outfitId, data]);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
