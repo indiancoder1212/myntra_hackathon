@@ -459,11 +459,13 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
         id: item.slug, apiId: item.id, slug: item.slug, brand: item.brand || "AUDEGENCY",
         name: item.name, category: "All", occasion: item.occasion_tags || [occasion],
         department: "Unisex", price: Number(item.price || 0), mrp: Number(item.price || 0),
-        rating: 0, reviews: result.mode === "ai" ? "AI stylist pick" : "Catalog match",
-        badge: null, image: item.image_url || "", sizes: [], variants: []
+        rating: 0, reviews: "Catalog match",
+        badge: null, image: item.image_url || "",
+        sizes: [...new Set((item.variants || []).map(variant => variant.size).filter(Boolean))],
+        variants: item.variants || []
       })).filter(item => item.image);
       setRecommendations(mapped);
-      setSource(result.mode === "ai" ? "ai" : "backend");
+      setSource("backend");
       setGenerated(true);
       onNotify(result.explanation || (mapped.length ? "Styling suggestions are ready." : "No catalog matches found."));
     } catch (error) {
@@ -477,11 +479,11 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
   };
   return <div className="content new-page ai-page">
     <section className="feature-hero ai-hero">
-      <div className="feature-hero-copy"><span className="eyebrow">✦ AUDEGENCY AI</span><h1>Your personal <em>AI Stylist.</em></h1><p>Describe the vibe, occasion or outfit you have in mind. Get styling inspiration tailored to your brief.</p></div>
+      <div className="feature-hero-copy"><span className="eyebrow">✦ AUDEGENCY STYLE</span><h1>Your personal <em>Stylist.</em></h1><p>Describe the vibe, occasion or outfit you have in mind. Get styling inspiration tailored to your brief.</p></div>
       <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85" alt="Fashion styling inspiration"/>
     </section>
     <section className="ai-workspace panel">
-      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Describe your occasion and style. Recommendations use only active AUDEGENCY catalog products; AI reasoning activates when a backend provider key is configured.</p></div></div>
+      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Describe your occasion and style. Suggestions are ranked from active AUDEGENCY catalog products. Generative AI can be added in a later phase.</p></div></div>
       <label className="ai-field-label" htmlFor="ai-style-prompt">Describe your style</label>
       <textarea id="ai-style-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="e.g. A relaxed but polished outfit for a weekend brunch..." rows={4}/>
       <div className="ai-occasion"><b>Occasion</b><div>{["Casual","Office","Party","Ethnic","Travel"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => {setOccasion(item);setGenerated(false);}}>{item}</button>)}</div></div>
