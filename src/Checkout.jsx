@@ -81,11 +81,11 @@ export function Checkout({ cart, setCart, onNotify }) {
           <h2><MapPin size={19}/> Delivery address</h2>
           <div className="checkout-fields">
             <label>Full name<input required autoComplete="name" value={address.name} onChange={e=>update("name",e.target.value)} placeholder="Name"/></label>
-            <label>Mobile number<input required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} autoComplete="tel" value={address.phone} onChange={e=>update("phone",e.target.value.replace(/\\D/g,""))} placeholder="10-digit mobile number"/></label>
+            <label>Mobile number<input required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} autoComplete="tel" value={address.phone} onChange={e=>update("phone",e.target.value.replace(/\D/g,""))} placeholder="10-digit mobile number"/></label>
             <label className="wide">Address<input required autoComplete="street-address" value={address.line1} onChange={e=>update("line1",e.target.value)} placeholder="House number, street, area"/></label>
             <label>City<input required autoComplete="address-level2" value={address.city} onChange={e=>update("city",e.target.value)} placeholder="City"/></label>
             <label>State<input required autoComplete="address-level1" value={address.state} onChange={e=>update("state",e.target.value)} placeholder="State"/></label>
-            <label>PIN code<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" value={address.pincode} onChange={e=>update("pincode",e.target.value.replace(/\\D/g,""))} placeholder="6-digit PIN code"/></label>
+            <label>PIN code<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="postal-code" value={address.pincode} onChange={e=>update("pincode",e.target.value.replace(/\D/g,""))} placeholder="6-digit PIN code"/></label>
           </div>
         </section>
         <section>
