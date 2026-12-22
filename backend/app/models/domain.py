@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric,
-    String, Text, UniqueConstraint, func,
+    String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -115,7 +115,7 @@ class ProductImage(Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = created_column()
-    __table_args__ = (Index("ix_product_images_product", "product_id"),)
+    __table_args__ = (Index("ix_product_images_product", "product_id"), Index("uq_product_primary_image", "product_id", unique=True, postgresql_where=text("is_primary")),)
 
 
 class Cart(Base):
@@ -125,7 +125,7 @@ class Cart(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
     created_at: Mapped[datetime] = created_column()
     updated_at: Mapped[datetime] = updated_column()
-    __table_args__ = (CheckConstraint("status IN ('active', 'converted', 'abandoned')", name="cart_status"), Index("ix_carts_user_status", "user_id", "status"))
+    __table_args__ = (CheckConstraint("status IN ('active', 'converted', 'abandoned')", name="cart_status"), Index("ix_carts_user_status", "user_id", "status"), Index("uq_carts_one_active_per_user", "user_id", unique=True, postgresql_where=text("status = 'active'")))
 
 
 class CartItem(Base):

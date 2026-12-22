@@ -17,7 +17,7 @@ def test_phase_two_models_register_with_metadata() -> None:
         "cart_items", "wishlists", "wishlist_items", "orders", "order_items",
         "payment_intents", "payment_transactions", "payment_webhook_events",
         "refunds", "outfits", "outfit_items", "outfit_purchases",
-        "creator_profiles", "creator_ledger_entries", "creator_payouts",
+        "creator_profiles", "creator_ledger_entries", "creator_payouts", "creator_revenue_share_rules", "creator_payout_items",
         "subscription_plans", "subscriptions", "subscription_entitlements",
         "posts", "post_media", "post_comments", "post_likes", "user_follows",
         "post_saves", "fit_profiles", "fit_recommendations", "notifications",
