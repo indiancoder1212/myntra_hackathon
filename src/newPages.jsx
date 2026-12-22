@@ -52,10 +52,17 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   };
   const publishLook = () => {
     if (!selectedProducts.length) return onNotify("Add at least one piece before publishing");
-    const entry = { id: Date.now(), name: "My " + occasion + " Look", productIds: selected, total, occasion, publishedAt: new Date().toISOString() };
-    try { const saved = JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]"); localStorage.setItem("audegency-published-look-previews", JSON.stringify([entry, ...saved].slice(0, 12))); } catch {}
+    const entry = { id: "creator-look-" + Date.now(), title: "My " + occasion + " Look", name: "My " + occasion + " Look", creator: "stylewitharjun", productIds: selected, total, occasion, image: selectedProducts[0]?.image || "", publishedAt: new Date().toISOString(), status: "Published" };
+    try {
+      const published = JSON.parse(localStorage.getItem("audegency-published-look-previews") || "[]");
+      localStorage.setItem("audegency-published-look-previews", JSON.stringify([entry, ...published]));
+      const community = JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]");
+      localStorage.setItem("audegency-community-outfits", JSON.stringify([entry, ...community]));
+      const creatorLooks = JSON.parse(localStorage.getItem("audegency-creator-looks") || "[]");
+      localStorage.setItem("audegency-creator-looks", JSON.stringify([{...entry, id:entry.id, views:0, saves:0, purchases:0}, ...creatorLooks.filter(look=>look.id!==entry.id)]));
+    } catch { return onNotify("Could not save this outfit. Check device storage and try again."); }
     setPublished(true);
-    onNotify("Look preview saved — connect your account to publish publicly to Community");
+    onNotify("Your outfit is now visible in this device's Community feed and Creator Studio.");
   };
 
   return <div className="content new-page studio-page">
@@ -232,7 +239,8 @@ export function Community({ onNotify }) {
   const [saved, setSaved] = useState([]);
   const [following, setFollowing] = useState([]);
   const [search, setSearch] = useState("");
-  const visiblePosts = communityPosts.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
+  const [communityLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").map(look => ({ id:look.id, creator:look.creator || "stylewitharjun", time:"Just now", title:look.title || look.name, tags:"#AUDEGENCY #Outfit", image:look.image, likes:"0", comments:0, kind:"Outfits", occasion:look.occasion || "Casual" })); } catch { return []; } });
+  const visiblePosts = [...communityLooks, ...communityPosts].filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
   const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
 
   return <div className="content new-page community-page">
