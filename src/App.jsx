@@ -128,6 +128,10 @@ export default function App() {
   const addToBag = async (product, options = {}) => {
     if (!product?.id) return;
     const quantity = Math.max(1, Math.min(10, Number(options.quantity) || 1));
+    if (user && (!product.apiId || !product.variants?.length)) {
+      notify("This is a preview-only product and cannot be added to your account cart yet.");
+      return;
+    }
     if (user && product.variants?.length) {
       const matchingVariants = product.variants.filter(item =>
         (!options.size || item.size === options.size) &&
