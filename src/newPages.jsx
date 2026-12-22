@@ -236,7 +236,16 @@ export function Profile({ favorites = [], onNotify }) {
     </section>
     <div className="profile-tabs">{tabs.map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={activeTab === tab ? "active" : ""}>{tab}</button>)}</div>
     <div className="profile-layout">
-      <aside className="profile-sidebar panel"><h3>My Account</h3>{accountLinks.map((item,i) => <button key={item} className={item === "Profile" ? "active" : ""} onClick={() => item === "Wishlist" ? setActiveTab("Wishlist") : item === "Saved Outfits" ? setActiveTab("Saved") : item === "Lookbooks" ? setActiveTab("Lookbooks") : item === "Logout" ? onNotify("Sign out will be connected to account authentication") : onNotify(item + " settings will be available with account services")}>{["♙","▣","♡","▤","▧","⚙","?","↪"][i]} {item}</button>}<div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content and creator rewards.</p><Link to="/community">Explore benefits <ArrowRight size={12}/></Link></div></aside>
+      <aside className="profile-sidebar panel">
+        <h3>My Account</h3>
+        {accountLinks.map((item, i) => <button key={item} className={item === "Profile" ? "active" : ""} onClick={() => {
+          if (item === "Wishlist") setActiveTab("Wishlist");
+          else if (item === "Saved Outfits") setActiveTab("Saved");
+          else if (item === "Lookbooks") setActiveTab("Lookbooks");
+          else onNotify(item + " settings will be available with account services");
+        }}>{["♙","▣","♡","▤","▧","⚙","?","↪"][i]} {item}</button>)}
+        <div className="premium-side"><Crown/><b>Go Premium</b><p>Unlock exclusive content and creator rewards.</p><Link to="/community">Explore benefits <ArrowRight size={12}/></Link></div>
+      </aside>
       <main className="profile-main">
         {activeTab === "Overview" && <>
           <div className="profile-overview-grid">
