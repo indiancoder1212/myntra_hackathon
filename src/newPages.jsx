@@ -224,7 +224,7 @@ export function CreatorStudio({ onNotify }) {
   const [payoutAmount, setPayoutAmount] = useState("0");
   const [bankVerified, setBankVerified] = useState(false);
   const [selectedLook, setSelectedLook] = useState(null);
-  const [creatorName] = useState("stylewitharjun");
+  const creatorName = dashboard?.creator?.handle || user?.username || "creator";
   const [creatorBio, setCreatorBio] = useState("Everyday looks, elevated. ✨");
   const [editingBio, setEditingBio] = useState(false);
   useEffect(() => {
@@ -450,7 +450,7 @@ export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }
     setGenerated(false);
     try {
       const params = new URLSearchParams({ page: "1", page_size: "12", occasion });
-      if (prompt.trim()) params.set("search", prompt.trim().split(/\\s+/).slice(0, 5).join(" "));
+      if (prompt.trim()) params.set("search", prompt.trim().split(/\s+/).slice(0, 5).join(" "));
       const [page, categories] = await Promise.all([
         api.get("/catalog/products?" + params.toString(), { auth: false }),
         api.get("/catalog/categories", { auth: false })
@@ -540,8 +540,9 @@ export function Profile({ favorites = [], onNotify }) {
     <section className="profile-hero">
       <img className="profile-avatar-large" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=260&q=85" alt="Profile avatar"/>
       <div className="profile-intro"><h1>{displayName} <span>✓</span></h1><p>Fashion enthusiast <i/> Your AUDEGENCY style story</p><p>Creating looks, exploring styles and sharing fashion inspiration. ✨</p><div className="profile-actions"><button className="button dark small" onClick={() => { setEditing(!editing); setDraftName(displayName); }}>{editing ? "Cancel edit" : "Edit Profile"}</button><button className="button light small" onClick={() => onNotify("Profile share link will be available after account setup")}><Share2 size={15}/> Share</button></div>{editing && <form className="profile-edit" onSubmit={async event => { event.preventDefault(); const nextName = draftName.trim() || displayName; try { if (user) await api.patch("/profile", { display_name: nextName }); setDisplayName(nextName); setEditing(false); onNotify(user ? "Profile updated." : "Demo profile updated on this device."); } catch (error) { onNotify(error.message || "Profile could not be updated."); } }}><input value={draftName} onChange={event => setDraftName(event.target.value)} aria-label="Display name"/><button className="button pink small">Save</button></form>}</div>
-      <div className="profile-stats"><div><b>12</b><span>Outfits Created</span></div><div><b>48</b><span>Following</span></div><div><b>12.5K</b><span>Likes</span></div></div><span className="profile-script">Fashion<br/>Beyond Limits</span>
+      <div className="profile-stats"><div><b>{user ? serverOutfits.length : 12}</b><span>Outfits Created</span></div><div><b>—</b><span>Following</span></div><div><b>—</b><span>Likes</span></div></div><span className="profile-script">Fashion<br/>Beyond Limits</span>
     </section>
+    {profileLoading && <p className="muted-note">Loading your account details…</p>}
     <div className="profile-tabs">{tabs.map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={activeTab === tab ? "active" : ""}>{tab}</button>)}</div>
     <div className="profile-layout">
       <aside className="profile-sidebar panel">
