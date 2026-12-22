@@ -344,6 +344,8 @@ export function Community({ onNotify }) {
         if (!active) return;
         setServerPosts((rows || []).map(post => ({
           id: post.id,
+          outfitId: post.outfit_id || null,
+          creatorUserId: post.author_user_id || null,
           creator: "member-" + String(post.author_user_id || "").slice(0, 6),
           time: post.published_at ? new Date(post.published_at).toLocaleDateString("en-IN") : "Recently",
           title: post.caption || "Shared an AUDEGENCY look",
@@ -379,7 +381,9 @@ export function Community({ onNotify }) {
         try {
           const created = await api.post("/community/posts", { caption: caption.trim() });
           setServerPosts(current => [{
-            id: created.id, creator: "member-" + String(created.author_user_id || user.id || "").slice(0, 6),
+            id: created.id, outfitId: created.outfit_id || null,
+            creatorUserId: created.author_user_id || user.id,
+            creator: "member-" + String(created.author_user_id || user.id || "").slice(0, 6),
             time: "Just now", title: created.caption || caption.trim(), tags: "#AUDEGENCY #Community",
             image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
             likes: "—", comments: 0, kind: "Outfits", occasion: "Casual", serverBacked: true
@@ -408,8 +412,8 @@ export function Community({ onNotify }) {
           {feedLoading && <p className="muted-note">Loading your community feed…</p>}
           {visiblePosts.map(post => <article className="community-post panel" key={post.id}>
             <div className="post-author"><img src={creators.find(person => person.name === post.creator)?.image || post.image} alt=""/><div><b>{post.creator}</b><small>{post.time}</small></div><button onClick={() => toggle(setFollowing, post.creator)}>{following.includes(post.creator) ? "Following" : "Follow"}</button></div>
-            <Link className="post-photo" to={"/outfit/" + post.id}><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></Link>
-            <div className="post-body"><Link className="post-title-link" to={"/outfit/" + post.id}><b>{post.title}</b></Link><p>{post.tags}</p><div className="post-actions"><button onClick={async () => {
+            {post.outfitId ? <Link className="post-photo" to={"/outfit/" + post.outfitId}><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></Link> : <div className="post-photo"><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></div>}
+            <div className="post-body">{post.outfitId ? <Link className="post-title-link" to={"/outfit/" + post.outfitId}><b>{post.title}</b></Link> : <b>{post.title}</b>}<p>{post.tags}</p><div className="post-actions"><button onClick={async () => {
                 if (post.serverBacked) {
                   if (!user) return onNotify("Sign in to like community posts.");
                   try { const result = await api.post("/community/posts/" + post.id + "/like", {}); setLikes(current => result.liked ? [...current, post.id] : current.filter(id => id !== post.id)); }
@@ -422,7 +426,14 @@ export function Community({ onNotify }) {
                 if (!body?.trim()) return;
                 try { await api.post("/community/posts/" + post.id + "/comments", { body: body.trim() }); onNotify("Comment added."); }
                 catch (error) { onNotify(error.message || "Comment could not be added."); }
-              }}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={() => toggle(setSaved, post.id)}><Bookmark size={15}/></button></div></div>
+              }}>◯ {post.comments}</button><button onClick={() => onNotify("Share link will be available after publishing") }><Share2 size={15}/></button><button className={saved.includes(post.id) ? "liked" : ""} onClick={async () => {
+                if (!post.serverBacked) return toggle(setSaved, post.id);
+                if (!user) return onNotify("Sign in to save community posts.");
+                try {
+                  const result = await api.post("/community/posts/" + post.id + "/save", {});
+                  setSaved(current => result.saved ? [...current, post.id] : current.filter(id => id !== post.id));
+                } catch (error) { onNotify(error.message || "Post could not be saved."); }
+              }}><Bookmark size={15}/></button></div></div>
           </article>)}
           {!visiblePosts.length && <div className="empty-inline"><b>No posts found</b><span>Try another community tab or search term.</span></div>}
         </div>
@@ -610,7 +621,9 @@ export function SmartFit({ onNotify }) {
         const heightCm = height ? Number(unit === "in" ? Number(height) * 2.54 : height) : null;
         const storedMeasurements = { ...measurements, shoppingFor, category, occasion, unit };
         const payload = { label: "My fit preferences", height_cm: heightCm, usual_size: usualSize === "Not sure" ? null : usualSize, fit_preference: fit, measurements: storedMeasurements };
-        const savedProfile = await api.post("/fit/profiles", payload);
+        const savedProfile = serverProfileId
+          ? await api.patch("/fit/profiles/" + serverProfileId, payload)
+          : await api.post("/fit/profiles", payload);
         setServerProfileId(savedProfile.id);
         const result = await api.post("/fit/profiles/" + savedProfile.id + "/recommendations", {});
         onNotify("Fit preferences saved. " + (result.items?.length || 0) + " basic size matches found.");
