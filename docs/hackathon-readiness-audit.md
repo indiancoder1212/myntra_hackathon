@@ -134,6 +134,22 @@ The frontend CI install reported two npm dependency advisories (one moderate and
 - Profile overview activity, achievements, style preference chart and curated sample collections remain illustrative. Account orders, saved catalog products and account outfits have separate data-backed sections.
 - Smart Fit is a saved preference and basic catalog matching feature, not AI body measurement or a guaranteed size prediction.
 
+## Fifth audit pass — dependency reproducibility
+
+### Findings
+
+1. The repository does not track a `package-lock.json`. The frontend workflow runs `npm install`, so semver ranges can resolve to different transitive dependency versions over time. This makes hackathon builds less reproducible across developer machines and CI.
+2. The frontend CI install reported one moderate and one high npm advisory. The exact affected packages and available non-breaking fixes need to be read from the npm audit report before changing versions.
+3. The workflow now prints the package name, severity, direct/transitive status and npm's suggested fix availability from `npm audit --json`. This is report-only so the existing known advisories do not block unrelated build fixes.
+4. No `npm audit fix --force` or unreviewed major-version upgrade was applied.
+
+### Recommended follow-up
+
+- Generate and commit a reviewed `package-lock.json`.
+- Switch CI and local setup to `npm ci` once the lockfile is tracked.
+- Resolve the moderate/high advisories with compatible package updates, then make the security audit a blocking CI check.
+- Keep frontend dependency upgrades separate from feature changes so regressions are easy to isolate.
+
 ## Remaining audit risks / follow-up
 
 1. Expand behavior tests for authentication, ownership isolation, cart/checkout, outfit lifecycle, community interactions and database constraints.
