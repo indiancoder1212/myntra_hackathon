@@ -339,32 +339,52 @@ export function Community({ onNotify }) {
     if (!user) return;
     let active = true;
     setFeedLoading(true);
-    api.get("/community/posts?page=1")
-      .then(rows => {
-        if (!active) return;
-        setServerPosts((rows || []).map(post => ({
-          id: post.id,
-          outfitId: post.outfit_id || null,
-          creatorUserId: post.author_user_id || null,
-          creator: "member-" + String(post.author_user_id || "").slice(0, 6),
-          time: post.published_at ? new Date(post.published_at).toLocaleDateString("en-IN") : "Recently",
-          title: post.caption || "Shared an AUDEGENCY look",
-          tags: "#AUDEGENCY #Community",
-          image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
-          likes: "—",
-          comments: 0,
-          kind: "Outfits",
-          occasion: "Casual",
-          serverBacked: true
-        })));
-      })
-      .catch(error => onNotify(error.message || "Community feed could not be loaded."))
+    Promise.all([
+      api.get("/community/posts?page=1"),
+      api.get("/community/saved?page=1&page_size=100"),
+      api.get("/community/liked?page=1&page_size=100"),
+      api.get("/community/following")
+    ]).then(([rows, savedRows, likedRows, followingRows]) => {
+      if (!active) return;
+      setServerPosts((rows || []).map(post => ({
+        id: post.id,
+        outfitId: post.outfit_id || null,
+        creatorUserId: post.author_user_id || null,
+        creator: "member-" + String(post.author_user_id || "").slice(0, 6),
+        time: post.published_at ? new Date(post.published_at).toLocaleDateString("en-IN") : "Recently",
+        title: post.caption || "Shared an AUDEGENCY look",
+        tags: "#AUDEGENCY #Community",
+        image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=85",
+        likes: "—",
+        comments: 0,
+        kind: "Outfits",
+        occasion: "Casual",
+        serverBacked: true
+      })));
+      setSaved((savedRows || []).map(post => post.id));
+      setLikes((likedRows || []).map(post => post.id));
+      setFollowing((followingRows || []).map(profile => profile.user_id));
+    })
+      .catch(error => onNotify(error.message || "Community account data could not be loaded."))
       .finally(() => { if (active) setFeedLoading(false); });
     return () => { active = false; };
   }, [user]);
   const feedSource = serverPosts.length ? [...serverPosts, ...communityPosts] : [...communityLooks, ...communityPosts];
-  const visiblePosts = feedSource.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
+  const visiblePosts = feedSource.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.serverBacked ? post.creatorUserId : post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
   const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+  const toggleFollowPost = async post => {
+    if (post.serverBacked && post.creatorUserId) {
+      if (!user || post.creatorUserId === user.id) return;
+      try {
+        const result = await api.post("/community/users/" + post.creatorUserId + "/follow", {});
+        setFollowing(current => result.following
+          ? [...new Set([...current, post.creatorUserId])]
+          : current.filter(id => id !== post.creatorUserId));
+      } catch (error) { onNotify(error.message || "Follow status could not be updated."); }
+      return;
+    }
+    toggle(setFollowing, post.creator);
+  };
 
   return <div className="content new-page community-page">
     <section className="feature-hero community-hero">
@@ -411,7 +431,7 @@ export function Community({ onNotify }) {
         <div className="community-post-grid">
           {feedLoading && <p className="muted-note">Loading your community feed…</p>}
           {visiblePosts.map(post => <article className="community-post panel" key={post.id}>
-            <div className="post-author"><img src={creators.find(person => person.name === post.creator)?.image || post.image} alt=""/><div><b>{post.creator}</b><small>{post.time}</small></div><button onClick={() => toggle(setFollowing, post.creator)}>{following.includes(post.creator) ? "Following" : "Follow"}</button></div>
+            <div className="post-author"><img src={creators.find(person => person.name === post.creator)?.image || post.image} alt=""/><div><b>{post.creator}</b><small>{post.time}</small></div><button disabled={post.serverBacked && post.creatorUserId === user?.id} onClick={() => toggleFollowPost(post)}>{following.includes(post.serverBacked ? post.creatorUserId : post.creator) ? "Following" : "Follow"}</button></div>
             {post.outfitId ? <Link className="post-photo" to={"/outfit/" + post.outfitId}><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></Link> : <div className="post-photo"><img src={post.image} alt={post.title}/><span>♡ {post.likes}</span></div>}
             <div className="post-body">{post.outfitId ? <Link className="post-title-link" to={"/outfit/" + post.outfitId}><b>{post.title}</b></Link> : <b>{post.title}</b>}<p>{post.tags}</p><div className="post-actions"><button onClick={async () => {
                 if (post.serverBacked) {
