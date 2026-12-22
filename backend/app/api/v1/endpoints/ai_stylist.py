@@ -6,13 +6,11 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.session import get_db_session
-from app.models import Category
 from app.schemas.catalog import ProductRead
 from app.services.catalog import list_products
 
@@ -170,10 +168,6 @@ async def generate_stylist_ideas(
 
     by_id = {product.id: product for product in products}
     selected_products = [by_id[product_id] for product_id in selected_ids if product_id in by_id]
-    category_ids = [product.category_id for product in selected_products if product.category_id]
-    category_rows = await session.execute(
-        select(Category).where(Category.id.in_(category_ids))
-    ) if category_ids else None
     output = []
     for product in selected_products:
         variant_prices = [variant.price for variant in product.variants]
