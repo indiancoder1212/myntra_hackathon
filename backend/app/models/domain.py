@@ -212,7 +212,7 @@ class PaymentIntent(Base):
     idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     created_at: Mapped[datetime] = created_column()
     updated_at: Mapped[datetime] = updated_column()
-    __table_args__ = (CheckConstraint("purpose IN ('order','subscription','outfit_purchase')", name="payment_purpose"), CheckConstraint("status IN ('created','pending','succeeded','failed','cancelled')", name="payment_status"), CheckConstraint("amount > 0", name="positive_amount"), UniqueConstraint("provider", "provider_order_id"), UniqueConstraint("provider", "provider_payment_id"), Index("ix_payment_reference", "purpose", "reference_id"))
+    __table_args__ = (CheckConstraint("purpose IN ('order','subscription','outfit_purchase')", name="payment_purpose"), CheckConstraint("status IN ('created','pending','succeeded','failed','cancelled')", name="payment_status"), CheckConstraint("amount > 0", name="positive_amount"), Index("uq_payment_intents_provider_order_id", "provider", "provider_order_id", unique=True), Index("uq_payment_intents_provider_payment_id", "provider", "provider_payment_id", unique=True), Index("ix_payment_reference", "purpose", "reference_id"))
 
 
 class PaymentTransaction(Base):
