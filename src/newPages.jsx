@@ -211,6 +211,27 @@ export function Community({ onNotify }) {
   </div>;
 }
 
+export function AIStylist({ onNotify }) {
+  const [prompt, setPrompt] = useState("");
+  const [occasion, setOccasion] = useState("Casual");
+  const [generated, setGenerated] = useState(false);
+  const recommendations = products.filter(product => product.occasion.includes(occasion)).slice(0, 3);
+  return <div className="content new-page ai-page">
+    <section className="feature-hero ai-hero">
+      <div className="feature-hero-copy"><span className="eyebrow">✦ AUDEGENCY AI</span><h1>Your personal <em>AI Stylist.</em></h1><p>Describe the vibe, occasion or outfit you have in mind. Get styling inspiration tailored to your brief.</p></div>
+      <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85" alt="Fashion styling inspiration"/>
+    </section>
+    <section className="ai-workspace panel">
+      <div className="ai-intro"><Sparkles size={24}/><div><h2>What would you like to wear?</h2><p>Tell AI Stylist what you're dressing for. This is a UI preview; live AI generation can be connected later.</p></div></div>
+      <label className="ai-field-label" htmlFor="ai-style-prompt">Describe your style</label>
+      <textarea id="ai-style-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="e.g. A relaxed but polished outfit for a weekend brunch..." rows={4}/>
+      <div className="ai-occasion"><b>Occasion</b><div>{["Casual","Office","Party","Ethnic","Travel"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => {setOccasion(item);setGenerated(false);}}>{item}</button>)}</div></div>
+      <button className="button dark" onClick={() => {setGenerated(true);onNotify("Your AI styling preview is ready");}}><WandSparkles size={16}/> Generate outfit ideas</button>
+    </section>
+    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={prompt.trim() || "A few pieces to start building your look."}/><div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={false} onFavorite={() => onNotify("Sign in to save wishlist items")} onAdd={() => onNotify(product.name + " can be added from Explore")}/>)}</div></section>}
+  </div>;
+}
+
 const profileLooks = [
   {title:"Summer Vibes",tag:"Casual · Breezy",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=85"},
   {title:"Office Chic",tag:"Formal · Classy",image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=500&q=85"},
