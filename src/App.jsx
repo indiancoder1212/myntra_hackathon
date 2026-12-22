@@ -122,8 +122,15 @@ export default function App() {
     if (!product?.id) return;
     const quantity = Math.max(1, Math.min(10, Number(options.quantity) || 1));
     if (user && product.variants?.length) {
-      const variant = product.variants.find(item => item.size === options.size && (!options.color || item.color === options.color)) ||
-        product.variants.find(item => item.size === options.size) || product.variants[0];
+      const matchingVariants = product.variants.filter(item =>
+        (!options.size || item.size === options.size) &&
+        (!options.color || item.color === options.color)
+      );
+      const variant = matchingVariants[0];
+      if (!variant) {
+        notify("That size and colour combination is not available. Please choose an available option.");
+        return;
+      }
       try {
         await api.post("/cart/items", { variant_id: variant.id, quantity });
         const serverCart = await api.get("/cart");
@@ -155,20 +162,24 @@ export default function App() {
   };
 
   const updateServerCartItem = async (line, quantity) => {
-    if (!line?.serverItemId) return;
+    if (!line?.serverItemId) return true;
     try {
       await api.patch("/cart/items/" + line.serverItemId, { quantity });
+      return true;
     } catch (error) {
       notify(error.message || "Could not update the item quantity.");
+      return false;
     }
   };
 
   const removeServerCartItem = async line => {
-    if (!line?.serverItemId) return;
+    if (!line?.serverItemId) return true;
     try {
       await api.delete("/cart/items/" + line.serverItemId);
+      return true;
     } catch (error) {
       notify(error.message || "Could not remove the item from your account cart.");
+      return false;
     }
   };
 
