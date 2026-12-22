@@ -38,7 +38,7 @@ export function Header({ query, setQuery, bagCount }) {
     <div className="mobile-header">
       <div className="mobile-top"><Brand/><div className="header-icons">
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
-        <button className="bag-icon" aria-label="Bag" onClick={() => navigate("/explore?view=bag")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
+        <button className="bag-icon" aria-label="Bag" onClick={() => navigate("/cart")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
         <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
         <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
       </div></div>
