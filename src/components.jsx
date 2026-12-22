@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, Heart, House, Layers3, Search, ShoppingBag, UserRound, Truck, RefreshCw, ShieldCheck, Star } from "lucide-react";
+import { ArrowRight, Crown, Heart, House, Layers3, Search, ShoppingBag, UserRound, Truck, RefreshCw, ShieldCheck, Star, Ruler } from "lucide-react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 
 export function Brand() {
@@ -17,7 +17,7 @@ export function Header({ query, setQuery, bagCount }) {
   };
   const nav = [
     ["Home", "/"], ["Explore", "/explore"], ["Style Studio", "/studio"],
-    ["Smart Fit", "/smart-fit"], ["Lookbooks", "/community?tab=lookbooks"], ["Community", "/community"]
+    ["AI", "/ai"], ["Community", "/community"]
   ];
   return <header className="site-header">
     <div className="desktop-header">
@@ -31,6 +31,7 @@ export function Header({ query, setQuery, bagCount }) {
       <div className="header-icons">
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
         <button className="bag-icon" aria-label="Shopping bag" onClick={() => navigate("/explore?view=bag")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
+        <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
         <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
       </div>
     </div>
@@ -38,6 +39,7 @@ export function Header({ query, setQuery, bagCount }) {
       <div className="mobile-top"><Brand/><div className="header-icons">
         <button aria-label="Wishlist" onClick={() => navigate("/explore?view=wishlist")}><Heart/></button>
         <button className="bag-icon" aria-label="Bag" onClick={() => navigate("/explore?view=bag")}><ShoppingBag/>{bagCount > 0 && <i>{bagCount}</i>}</button>
+        <button aria-label="Smart Fit Advisor" title="Smart Fit Advisor" onClick={() => navigate("/smart-fit")}><Ruler/></button>
         <button aria-label="Profile" onClick={() => navigate("/profile")}><UserRound/></button>
       </div></div>
       <form className="searchbar mobile-search" onSubmit={submit}>
