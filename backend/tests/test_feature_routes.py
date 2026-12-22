@@ -10,7 +10,7 @@ def test_phase_3_feature_routes_are_registered():
         "/api/v1/orders/checkout", "/api/v1/orders",
         "/api/v1/outfits", "/api/v1/outfits/{outfit_id}",
         "/api/v1/community/posts", "/api/v1/community/saved",
-        "/api/v1/community/following", "/api/v1/creators/apply",
+        "/api/v1/community/liked", "/api/v1/community/following", "/api/v1/creators/apply",
         "/api/v1/creators/dashboard", "/api/v1/fit/profiles",
         "/api/v1/subscriptions/plans", "/api/v1/subscriptions",
         "/api/v1/notifications", "/api/v1/ai/stylist",
