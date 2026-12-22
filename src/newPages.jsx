@@ -26,8 +26,8 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   const selectedProducts = selected.map(id => products.find(product => product.id === id)).filter(Boolean);
   const total = selectedProducts.reduce((sum, product) => sum + product.price, 0);
   const filtered = useMemo(() => products.filter(product => {
-    const matchesCategory = category === "Outerwear" ? product.name.toLowerCase().includes("blazer") : category === "Tops" ? ["Tops", "Ethnic"].includes(product.category) : product.category === category;
-    return matchesCategory && product.price <= maxPrice;
+    const matchesCategory = category === "Outerwear" ? product.name.toLowerCase().includes("blazer") : category === "Tops" ? ["Tops", "Ethnic"].includes(product.category) : category === "Accessories" ? ["Accessories", "Bags"].includes(product.category) : product.category === category;
+    return matchesCategory && product.occasion.includes(occasion) && product.price <= maxPrice;
   }), [category, maxPrice]);
 
   const addPiece = product => {
