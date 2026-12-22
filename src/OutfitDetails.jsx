@@ -36,8 +36,8 @@ export function OutfitDetails({ onNotify, addToBag }) {
   const editLook = () => navigate("/studio?look=" + encodeURIComponent(selected.join(",")));
   const addEntireOutfit = () => {
     if (!chosenItems.length) return onNotify("Select at least one available item first.");
-    chosenItems.forEach(item => addToBag(item, { creatorId: data.creator, outfitId, outfitTitle: data.title }));
-    onNotify("Selected outfit items added individually to your bag. Creator attribution is shown in this demo only.");
+    chosenItems.forEach(item => addToBag(item, { creatorId: data.creator, outfitId, outfitTitle: data.title, size: item.sizes?.find(size => size === "M") || item.sizes?.[0] || "", color: "As shown", quantity: 1 }));
+    onNotify("Selected outfit items added individually. Creator and outfit references are attached to each cart line.");
   };
   const share = async () => {
     const url = window.location.href;
