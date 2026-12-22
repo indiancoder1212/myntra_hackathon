@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X, BarChart3, Eye, Wallet, TrendingUp, BadgeCheck, CalendarDays, CreditCard, Package, MoreHorizontal, Pencil, Archive, Trash2, Download, Users, ExternalLink, CircleDollarSign, ShieldCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ProductCard, SectionHeading } from "./components";
@@ -235,10 +235,13 @@ export function Community({ onNotify }) {
   const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get("tab") === "lookbooks" ? "Lookbooks" : "For You");
   const [category, setCategory] = useState("All Posts");
   const [occasion, setOccasion] = useState("All");
-  const [likes, setLikes] = useState([]);
-  const [saved, setSaved] = useState([]);
-  const [following, setFollowing] = useState([]);
+  const [likes, setLikes] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-likes") || "[]"); } catch { return []; } });
+  const [saved, setSaved] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-saved") || "[]"); } catch { return []; } });
+  const [following, setFollowing] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-following") || "[]"); } catch { return []; } });
   const [search, setSearch] = useState("");
+  useEffect(() => { try { localStorage.setItem("audegency-community-likes", JSON.stringify(likes)); } catch {} }, [likes]);
+  useEffect(() => { try { localStorage.setItem("audegency-community-saved", JSON.stringify(saved)); } catch {} }, [saved]);
+  useEffect(() => { try { localStorage.setItem("audegency-community-following", JSON.stringify(following)); } catch {} }, [following]);
   const [communityLooks] = useState(() => { try { return JSON.parse(localStorage.getItem("audegency-community-outfits") || "[]").map(look => ({ id:look.id, creator:look.creator || "stylewitharjun", time:"Just now", title:look.title || look.name, tags:"#AUDEGENCY #Outfit", image:look.image, likes:"0", comments:0, kind:"Outfits", occasion:look.occasion || "Casual" })); } catch { return []; } });
   const visiblePosts = [...communityLooks, ...communityPosts].filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
   const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
