@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,8 +20,8 @@ from app.models import (
     Address, Cart, CartItem, CreatorLedgerEntry, CreatorProfile, FitProfile,
     FitRecommendation, InventoryStock, Notification, Order, OrderItem, Outfit,
     OutfitItem, PaymentIntent, Post, PostComment, PostLike, Product,
-    ProductVariant, SellerAccount, Subscription, SubscriptionPlan, UserProfile,
-    Wishlist, WishlistItem,
+    ProductVariant, SellerAccount, Subscription, SubscriptionPlan, User, UserFollow, UserProfile,
+    PostSave, Wishlist, WishlistItem,
 )
 
 router = APIRouter()
@@ -31,6 +32,7 @@ class ProfilePatch(BaseModel):
     bio: str | None = Field(default=None, max_length=500)
     avatar_url: str | None = Field(default=None, max_length=2000)
     style_preferences: dict[str, Any] | None = None
+    username: str | None = Field(default=None, min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_]+$")
 
 
 class AddressIn(BaseModel):
@@ -124,9 +126,22 @@ async def update_profile(payload: ProfilePatch, user: CurrentUser, db: AsyncSess
     if profile is None:
         profile = UserProfile(user_id=user.id)
         db.add(profile)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if "username" in changes and changes["username"]:
+        normalized = changes["username"].lower()
+        taken = await db.scalar(select(UserProfile.user_id).where(
+            UserProfile.username == normalized, UserProfile.user_id != user.id
+        ))
+        if taken is not None:
+            raise HTTPException(409, "This username is already taken")
+        changes["username"] = normalized
+    for key, value in changes.items():
         setattr(profile, key, value)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(409, "Profile update conflicts with an existing account") from None
     await db.refresh(profile)
     return {"user_id": user.id, "display_name": profile.display_name, "username": profile.username,
             "bio": profile.bio, "avatar_url": profile.avatar_url, "style_preferences": profile.style_preferences}
@@ -201,6 +216,8 @@ async def add_cart_item(payload: CartItemIn, user: CurrentUser, db: AsyncSession
     cart = await _active_cart(db, user.id)
     item = await db.scalar(select(CartItem).where(CartItem.cart_id == cart.id, CartItem.variant_id == variant.id).with_for_update())
     if item:
+        if item.quantity + payload.quantity > 20:
+            raise HTTPException(422, "A cart line cannot exceed 20 units")
         item.quantity += payload.quantity
     else:
         item = CartItem(cart_id=cart.id, variant_id=variant.id, quantity=payload.quantity)
@@ -296,13 +313,9 @@ async def checkout(payload: CheckoutIn, user: CurrentUser, db: AsyncSession = De
         available = sum(s.quantity_available - s.quantity_reserved for s in stock)
         if available < item.quantity:
             raise HTTPException(409, f"Insufficient stock for {product.name}")
-        remaining = item.quantity
-        for stock_row in stock:
-            take = min(remaining, stock_row.quantity_available - stock_row.quantity_reserved)
-            stock_row.quantity_reserved += take
-            remaining -= take
-            if remaining == 0:
-                break
+        # This stage creates an unpaid order only. Do not reserve stock until a
+        # payment provider is configured and a verified payment flow can release
+        # expired/failed reservations safely.
         line = variant.price * item.quantity
         subtotal += line
         order_items.append(OrderItem(seller_id=seller.id, product_name=product.name, sku=variant.sku,
@@ -367,6 +380,48 @@ async def create_outfit(payload: OutfitIn, user: CurrentUser, db: AsyncSession =
     return outfit
 
 
+@router.get("/outfits/{outfit_id}")
+async def outfit_detail(outfit_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    outfit = await db.scalar(select(Outfit).where(
+        Outfit.id == outfit_id,
+        ((Outfit.visibility == "public") & (Outfit.status == "published"))
+        | (Outfit.creator_user_id == user.id),
+    ))
+    if outfit is None:
+        raise HTTPException(404, "Outfit not found")
+    items = await db.scalars(select(OutfitItem).where(OutfitItem.outfit_id == outfit.id).order_by(OutfitItem.sort_order))
+    return {"outfit": outfit, "items": items.all()}
+
+
+@router.patch("/outfits/{outfit_id}")
+async def update_outfit(outfit_id: UUID, payload: OutfitIn, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    outfit = await db.scalar(select(Outfit).where(
+        Outfit.id == outfit_id, Outfit.creator_user_id == user.id, Outfit.status == "draft"
+    ).with_for_update())
+    if outfit is None:
+        raise HTTPException(404, "Editable draft outfit not found")
+    if payload.visibility not in {"private", "unlisted", "public"} or payload.access_tier not in {"free", "premium", "purchase"}:
+        raise HTTPException(422, "Invalid outfit visibility or access tier")
+    if payload.access_tier == "purchase" and (payload.price is None or payload.price <= 0):
+        raise HTTPException(422, "A paid outfit requires a positive price")
+    for key, value in payload.model_dump().items():
+        setattr(outfit, key, value)
+    await db.commit()
+    await db.refresh(outfit)
+    return outfit
+
+
+@router.delete("/outfits/{outfit_id}", status_code=204)
+async def delete_outfit(outfit_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    outfit = await db.scalar(select(Outfit).where(
+        Outfit.id == outfit_id, Outfit.creator_user_id == user.id, Outfit.status == "draft"
+    ))
+    if outfit is None:
+        raise HTTPException(404, "Editable draft outfit not found")
+    await db.delete(outfit)
+    await db.commit()
+
+
 @router.post("/outfits/{outfit_id}/items", status_code=201)
 async def add_outfit_item(outfit_id: UUID, payload: OutfitItemIn, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     outfit = await db.scalar(select(Outfit).where(Outfit.id == outfit_id, Outfit.creator_user_id == user.id))
@@ -421,6 +476,81 @@ async def create_post(payload: PostIn, user: CurrentUser, db: AsyncSession = Dep
     return post
 
 
+@router.get("/community/posts/{post_id}/comments")
+async def list_post_comments(post_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session),
+                             page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+    post = await db.scalar(select(Post.id).where(Post.id == post_id, Post.status == "published"))
+    if post is None:
+        raise HTTPException(404, "Post not found")
+    rows = await db.scalars(select(PostComment).where(PostComment.post_id == post_id)
+                            .order_by(PostComment.created_at.asc()).offset((page - 1) * page_size).limit(page_size))
+    return rows.all()
+
+
+@router.delete("/community/posts/{post_id}/comments/{comment_id}", status_code=204)
+async def delete_post_comment(post_id: UUID, comment_id: UUID, user: CurrentUser,
+                              db: AsyncSession = Depends(get_db_session)):
+    comment = await db.scalar(select(PostComment).where(
+        PostComment.id == comment_id, PostComment.post_id == post_id,
+        PostComment.author_user_id == user.id
+    ))
+    if comment is None:
+        raise HTTPException(404, "Comment not found")
+    await db.delete(comment)
+    await db.commit()
+
+
+@router.post("/community/posts/{post_id}/save")
+async def toggle_post_save(post_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    post = await db.scalar(select(Post).where(Post.id == post_id, Post.status == "published"))
+    if post is None:
+        raise HTTPException(404, "Post not found")
+    saved = await db.get(PostSave, {"post_id": post_id, "user_id": user.id})
+    if saved:
+        await db.delete(saved)
+        is_saved = False
+    else:
+        db.add(PostSave(post_id=post_id, user_id=user.id))
+        is_saved = True
+    await db.commit()
+    return {"post_id": post_id, "saved": is_saved}
+
+
+@router.get("/community/saved")
+async def saved_posts(user: CurrentUser, db: AsyncSession = Depends(get_db_session),
+                      page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+    rows = await db.scalars(select(Post).join(PostSave, PostSave.post_id == Post.id).where(
+        PostSave.user_id == user.id, Post.status == "published"
+    ).order_by(PostSave.created_at.desc()).offset((page - 1) * page_size).limit(page_size))
+    return rows.all()
+
+
+@router.post("/community/users/{target_user_id}/follow")
+async def toggle_follow(target_user_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    if target_user_id == user.id:
+        raise HTTPException(422, "You cannot follow your own account")
+    target = await db.scalar(select(UserProfile.user_id).where(UserProfile.user_id == target_user_id))
+    if target is None:
+        raise HTTPException(404, "User not found")
+    follow = await db.get(UserFollow, {"follower_user_id": user.id, "followed_user_id": target_user_id})
+    if follow:
+        await db.delete(follow)
+        following = False
+    else:
+        db.add(UserFollow(follower_user_id=user.id, followed_user_id=target_user_id))
+        following = True
+    await db.commit()
+    return {"user_id": target_user_id, "following": following}
+
+
+@router.get("/community/following")
+async def following_users(user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    rows = await db.scalars(select(UserProfile).join(
+        UserFollow, UserFollow.followed_user_id == UserProfile.user_id
+    ).where(UserFollow.follower_user_id == user.id).order_by(UserProfile.username.asc()))
+    return rows.all()
+
+
 @router.post("/community/posts/{post_id}/like")
 async def toggle_like(post_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     post = await db.scalar(select(Post).where(Post.id == post_id, Post.status == "published"))
@@ -466,12 +596,42 @@ async def creator_dashboard(user: CurrentUser, db: AsyncSession = Depends(get_db
     if creator is None:
         raise HTTPException(404, "Creator profile not found")
     entries = await db.scalars(select(CreatorLedgerEntry).where(CreatorLedgerEntry.creator_user_id == user.id).order_by(CreatorLedgerEntry.created_at.desc()).limit(100))
-    available = await db.scalar(select(func.coalesce(func.sum(CreatorLedgerEntry.amount), 0)).where(
+    credits = await db.scalar(select(func.coalesce(func.sum(CreatorLedgerEntry.amount), 0)).where(
         CreatorLedgerEntry.creator_user_id == user.id, CreatorLedgerEntry.direction == "credit",
         CreatorLedgerEntry.status == "available"))
+    debits = await db.scalar(select(func.coalesce(func.sum(CreatorLedgerEntry.amount), 0)).where(
+        CreatorLedgerEntry.creator_user_id == user.id, CreatorLedgerEntry.direction == "debit",
+        CreatorLedgerEntry.status == "available"))
+    outfits = await db.scalars(select(Outfit).where(Outfit.creator_user_id == user.id).order_by(Outfit.created_at.desc()).limit(100))
     return {"creator": {"handle": creator.handle, "status": creator.status},
-            "available_balance": available, "ledger": entries.all(),
+            "available_balance": credits - debits, "ledger": entries.all(), "outfits": outfits.all(),
             "note": "Payout execution requires a configured payout provider and verified creator account."}
+
+
+@router.patch("/fit/profiles/{profile_id}")
+async def update_fit_profile(profile_id: UUID, payload: FitProfileIn, user: CurrentUser,
+                             db: AsyncSession = Depends(get_db_session)):
+    profile = await db.scalar(select(FitProfile).where(
+        FitProfile.id == profile_id, FitProfile.user_id == user.id
+    ).with_for_update())
+    if profile is None:
+        raise HTTPException(404, "Fit profile not found")
+    for key, value in payload.model_dump().items():
+        setattr(profile, key, value)
+    await db.commit()
+    await db.refresh(profile)
+    return profile
+
+
+@router.delete("/fit/profiles/{profile_id}", status_code=204)
+async def delete_fit_profile(profile_id: UUID, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
+    profile = await db.scalar(select(FitProfile).where(
+        FitProfile.id == profile_id, FitProfile.user_id == user.id
+    ))
+    if profile is None:
+        raise HTTPException(404, "Fit profile not found")
+    await db.delete(profile)
+    await db.commit()
 
 
 @router.get("/fit/profiles")
