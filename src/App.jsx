@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
 import { Home, Explore } from "./pages";
+import { Community, Profile, SmartFit, StyleStudio } from "./newPages";
 
 export default function App() {
   const [query, setQuery] = useState("");
@@ -10,16 +11,22 @@ export default function App() {
   const [toast, setToast] = useState("");
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(""), 2300);
+    const id = window.setTimeout(() => setToast(""), 2600);
     return () => window.clearTimeout(id);
   }, [toast]);
+  const notify = message => setToast(message);
   const toggleFavorite = id => setFavorites(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
-  const addToBag = product => { setBagCount(n => n + 1); setToast(product.name + " added to your bag"); };
+  const addToBag = product => { setBagCount(n => n + 1); notify(product.name + " added to your bag"); };
   return <div className="app-shell">
     <Header query={query} setQuery={setQuery} bagCount={bagCount}/>
     <main><Routes>
       <Route path="/" element={<Home favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
+      <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
+      <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
+      <Route path="/community" element={<Community onNotify={notify}/>}/>
+      <Route path="/profile" element={<Profile favorites={favorites} onNotify={notify}/>}/>
+      <Route path="/lookbooks" element={<Community onNotify={notify}/>}/>
       <Route path="*" element={<Navigate to="/" replace/>}/>
     </Routes></main>
     <Footer/><BottomNav/>
