@@ -6,7 +6,7 @@ import "./cart.css";
 
 const money = value => new Intl.NumberFormat("en-IN", { style:"currency", currency:"INR", maximumFractionDigits:0 }).format(value);
 
-export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify }) {
+export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify, onRemoveItem, onUpdateItem }) {
   const navigate = useNavigate();
   const [couponOpen, setCouponOpen] = useState(false);
   const [coupon, setCoupon] = useState("");
@@ -27,8 +27,33 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify }) {
     selected.forEach(line => { if(line.outfitId){const key=line.outfitId;groups[key] ||= {outfitId:key,creatorId:line.creatorId||"community creator",count:0};groups[key].count++;} });
     return Object.values(groups);
   },[selected]);
-  const update = (id, patch) => { const line = cart.find(item => item.lineId === id); if (line?.serverItemId && Object.prototype.hasOwnProperty.call(patch,"quantity")) onUpdateItem?.(line, Math.max(1,Math.min(10,Number(patch.quantity)||1))); setCart(old=>old.map(line=>line.lineId===id?{...line,...(Object.prototype.hasOwnProperty.call(patch,"quantity")?{quantity:Math.max(1,Math.min(10,Number(patch.quantity)||1))}:patch)}:line)); };
-  const remove = id => setCart(old=>old.filter(line=>line.lineId!==id));
+  const update = async (id, patch) => {
+    const line = cart.find(item => item.lineId === id);
+    if (!line) return;
+    const nextPatch = { ...patch };
+    if (Object.prototype.hasOwnProperty.call(patch, "quantity")) {
+      nextPatch.quantity = Math.max(1, Math.min(10, Number(patch.quantity) || 1));
+      if (line.serverItemId && onUpdateItem && !(await onUpdateItem(line, nextPatch.quantity))) return;
+    }
+    setCart(old => old.map(item => item.lineId === id ? { ...item, ...nextPatch } : item));
+  };
+  const remove = async id => {
+    const line = cart.find(item => item.lineId === id);
+    if (!line) return;
+    if (line.serverItemId && onRemoveItem && !(await onRemoveItem(line))) return;
+    setCart(old => old.filter(item => item.lineId !== id));
+  };
+  const removeSelected = async () => {
+    const targets = validItems.filter(line => line.selected !== false);
+    const removedIds = [];
+    for (const line of targets) {
+      if (!line.serverItemId || !onRemoveItem || await onRemoveItem(line)) {
+        removedIds.push(line.lineId);
+      }
+    }
+    const ids = new Set(removedIds);
+    setCart(old => old.filter(line => !ids.has(line.lineId)));
+  };
   const toggleAll = () => setCart(old=>old.map(line=>({...line,selected:!allSelected})));
   const applyCoupon = () => {
     const code=coupon.trim().toUpperCase();
@@ -44,7 +69,7 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify }) {
       <div className="cart-layout">
         <section className="cart-left-column">
           <div className="cart-items-card">
-            <div className="cart-select-all"><label><input type="checkbox" checked={allSelected} onChange={toggleAll}/> <b>Select All</b></label><button onClick={()=>setCart(old=>old.filter(line=>line.selected===false))}><Trash2 size={17}/> Remove Selected</button></div>
+            <div className="cart-select-all"><label><input type="checkbox" checked={allSelected} onChange={toggleAll}/> <b>Select All</b></label><button onClick={removeSelected}><Trash2 size={17}/> Remove Selected</button></div>
             {validItems.map(line=>{
               const product=products.find(p=>p.id===line.productId);
               return <article className={"cart-line "+(line.selected===false?"unselected":"")} key={line.lineId}>
