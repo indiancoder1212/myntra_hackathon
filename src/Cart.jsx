@@ -78,7 +78,7 @@ export function Cart({ cart, setCart, favorites, toggleFavorite, onNotify }) {
             <div><span>Delivery</span><b className={delivery===0?"cart-green":""}>{delivery===0?"Free":money(delivery)}</b></div>
             <div className="cart-total"><b>Total Amount</b><strong>{money(total)}</strong></div>
             {discount+couponDiscount>0&&<div className="cart-savings"><Tag size={16}/> You save {money(discount+couponDiscount)}</div>}
-            <button className="button pink cart-checkout" disabled={!selected.length} onClick={()=>onNotify("Checkout preview only — connect a secure payment and order service to place an order.")}>Proceed to Checkout <ArrowRight size={17}/></button>
+            <button className="button pink cart-checkout" disabled={!selected.length} onClick={()=>navigate("/checkout")}>Proceed to Checkout <ArrowRight size={17}/></button>
             <button className="cart-coupon-toggle" onClick={()=>setCouponOpen(!couponOpen)}><Tag size={17}/> Apply Coupon <ChevronDown size={16}/></button>
             {couponOpen&&<div className="cart-coupon-form"><input value={coupon} onChange={e=>setCoupon(e.target.value)} placeholder="Enter coupon code"/><button onClick={applyCoupon}>Apply</button><small>Try STYLE10 for 10% off (up to ₹500).</small></div>}
           </div></section>
