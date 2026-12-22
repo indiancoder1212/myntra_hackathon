@@ -47,7 +47,8 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
   const saveDraft = () => {
     const next = [{ id: Date.now(), name: "My " + occasion + " Look", productIds: selected, total, occasion, savedAt: new Date().toISOString() }, ...drafts].slice(0, 8);
     setDrafts(next);
-    localStorage.setItem("audegency-studio-drafts", JSON.stringify(next));
+    try { localStorage.setItem("audegency-studio-drafts", JSON.stringify(next)); }
+    catch { return onNotify("Could not save your draft. Check device storage and try again."); }
     onNotify("Your outfit draft was saved on this device");
   };
   const publishLook = () => {
@@ -202,7 +203,7 @@ export function CreatorStudio({ onNotify }) {
         <div className="creator-look-grid">{visibleLooks.length ? visibleLooks.map(look=><article className="creator-look-card" key={look.id}><div className="creator-look-image"><img src={look.image} alt={look.name}/><span className={look.status==="Published"?"live":"draft"}>{look.status}</span><button aria-label="More options" onClick={()=>setSelectedLook(selectedLook===look.id?null:look.id)}><MoreHorizontal size={17}/></button>{selectedLook===look.id&&<div className="creator-look-menu">{look.status!=="Published"&&<button onClick={()=>changeStatus(look.id,"Published")}>Publish look</button>}{look.status!=="Archived"&&<button onClick={()=>changeStatus(look.id,"Archived")}>Archive</button>}<button onClick={()=>deleteLook(look.id)}>Delete</button></div>}</div><div className="creator-look-info"><b>{look.name}</b><small>{look.occasion} · {look.date}</small><div><span><Eye size={12}/> {(look.views||0).toLocaleString("en-IN")}</span><span><Heart size={12}/> {(look.saves||0).toLocaleString("en-IN")}</span><span><ShoppingBag size={12}/> {look.purchases||0}</span></div></div></article>) : <div className="creator-empty"><Layers3/><b>No {activeTab.toLowerCase()} looks yet</b><span>Create an outfit in Style Studio and save it here.</span><Link to="/studio">Open Style Studio <ArrowRight size={13}/></Link></div>}</div>
       </section>
       <aside className="creator-side-stack">
-        <section className="creator-chart panel"><div className="creator-section-heading"><div><h2>Earnings Overview</h2><p>Creator revenue over time</p></div><select value={period} onChange={e=>setPeriod(e.target.value)} aria-label="Earnings chart period"><option>Last 6 months</option><option>Last 3 months</option><option>Last 30 days</option></select></div><div className="creator-chart-area"><div className="creator-chart-y"><span>₹30K</span><span>₹20K</span><span>₹10K</span><span>₹0</span></div><div className="creator-bars">{chartValues.map((v,i)=><div key={i}><span style={{height:(v/30*100)+"%"}}/><small>{["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</small></div>)}</div></div><div className="creator-chart-foot"><span><i/> Verified earnings after eligible order adjustments</span><b>₹0</b></div></section>
+        <section className="creator-chart panel"><div className="creator-section-heading"><div><h2>Earnings Overview</h2><p>Creator revenue over time</p></div><select value={period} onChange={e=>setPeriod(e.target.value)} aria-label="Earnings chart period"><option>Last 6 months</option><option>Last 3 months</option><option>Last 30 days</option></select></div><div className="creator-chart-area"><div className="creator-chart-y"><span>₹0</span><span>₹0</span><span>₹0</span><span>₹0</span></div><div className="creator-bars">{chartValues.map((v,i)=><div key={i}><span style={{height:(v/30*100)+"%"}}/><small>{["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</small></div>)}</div></div><div className="creator-chart-foot"><span><i/> Verified earnings after eligible order adjustments</span><b>₹0</b></div></section>
         <section className="creator-payout panel"><div className="creator-section-heading"><div><h2>Payout & Account</h2><p>Payment destination and schedule</p></div><CreditCard/></div><div className="creator-payout-row"><CreditCard/><span><b>{bankVerified?"Verified payout account":"No payout account connected"}</b><small>{bankVerified?"Verified account":"Connect and verify payout details in a secure account flow"}</small></span><BadgeCheck className={bankVerified?"verified":""}/></div><div className="creator-payout-row"><CalendarDays/><span><b>Payout schedule unavailable</b><small>Shown after secure payout setup and eligible earnings</small></span></div><button className="creator-text-button" onClick={()=>{setBankVerified(false);onNotify("Bank detail changes require secure account verification.");}}>Manage payout details <ArrowRight size={13}/></button></section>
       </aside>
     </div>
@@ -292,7 +293,7 @@ export function Community({ onNotify }) {
   </div>;
 }
 
-export function AIStylist({ onNotify }) {
+export function AIStylist({ onNotify, favorites = [], toggleFavorite, addToBag }) {
   const [prompt, setPrompt] = useState("");
   const [occasion, setOccasion] = useState("Casual");
   const [generated, setGenerated] = useState(false);
@@ -309,7 +310,7 @@ export function AIStylist({ onNotify }) {
       <div className="ai-occasion"><b>Occasion</b><div>{["Casual","Office","Party","Ethnic","Travel"].map(item => <button key={item} className={occasion === item ? "active" : ""} onClick={() => {setOccasion(item);setGenerated(false);}}>{item}</button>)}</div></div>
       <button className="button dark" onClick={() => {setGenerated(true);onNotify("Your AI styling preview is ready");}}><WandSparkles size={16}/> Generate outfit ideas</button>
     </section>
-    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={prompt.trim() || "A few pieces to start building your look."}/><div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={false} onFavorite={() => onNotify("Sign in to save wishlist items")} onAdd={() => onNotify(product.name + " can be added from Explore")}/>)}</div></section>}
+    {generated && <section className="section ai-results"><SectionHeading title={occasion + " inspiration"} subtitle={prompt.trim() || "A few pieces to start building your look."}/><div className="products">{recommendations.map(product => <ProductCard key={product.id} product={product} favorite={favorites.includes(product.id)} onFavorite={toggleFavorite} onAdd={addToBag}/>)}</div></section>}
   </div>;
 }
 
@@ -378,7 +379,7 @@ export function SmartFit({ onNotify }) {
   const [saved,setSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem("audegency-fit-profile")||"null")}catch{return null}});
   const recommendations=products.filter(p=>(p.category===category||(category==="Tops"&&p.category==="Ethnic"))&&p.occasion.includes(occasion)).slice(0,3);
   const updateMeasurement=(key,value)=>setMeasurements(v=>({...v,[key]:value}));
-  const saveProfile=()=>{const profile={shoppingFor,height,unit,measurements,category,occasion,usualSize,fit,updatedAt:new Date().toISOString()};localStorage.setItem("audegency-fit-profile",JSON.stringify(profile));setSaved(profile);onNotify("Your fit preferences were saved on this device")};
+  const saveProfile=()=>{const profile={shoppingFor,height,unit,measurements,category,occasion,usualSize,fit,updatedAt:new Date().toISOString()};try{localStorage.setItem("audegency-fit-profile",JSON.stringify(profile));setSaved(profile);onNotify("Your fit preferences were saved on this device")}catch{onNotify("Could not save your fit profile. Check device storage and try again.")}};
   const loadProfile=()=>{if(!saved)return;setShoppingFor(saved.shoppingFor||"Men");setHeight(saved.height||"");setUnit(saved.unit||"cm");setMeasurements(saved.measurements||{chest:"",waist:"",hip:"",shoulder:""});setCategory(saved.category||"Tops");setOccasion(saved.occasion||"Casual");setUsualSize(saved.usualSize||"M");setFit(saved.fit||"Regular");setStep(1);onNotify("Saved fit profile loaded")};
   const steps=["Basic Details","Measurements","Fit Preference","Recommendation"];
   return <div className="content new-page smartfit-page">
