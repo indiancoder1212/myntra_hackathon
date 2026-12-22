@@ -7,7 +7,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.core.config import settings
 from app.db.base import Base
 
-# Import model modules here as they are added so their tables register on Base.metadata.
+# Import model modules here so their tables register on Base.metadata.
+import app.models  # noqa: F401
+
 config = context.config
 
 if config.config_file_name is not None:
