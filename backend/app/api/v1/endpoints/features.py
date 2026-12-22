@@ -300,8 +300,17 @@ async def checkout(payload: CheckoutIn, user: CurrentUser, db: AsyncSession = De
         .join(SellerAccount, Product.seller_id == SellerAccount.id)
         .where(CartItem.cart_id == cart.id, ProductVariant.is_active.is_(True), Product.is_active.is_(True), SellerAccount.status == "active")
         .with_for_update())).all()
-    if not rows:
-        raise HTTPException(400, "Your cart is empty or contains unavailable items")
+    cart_items = await db.scalars(
+        select(CartItem).where(CartItem.cart_id == cart.id).with_for_update()
+    )
+    cart_items = list(cart_items.all())
+    if not cart_items:
+        raise HTTPException(400, "Your cart is empty")
+    if len(rows) != len(cart_items):
+        raise HTTPException(
+            409,
+            "One or more cart items are unavailable. Refresh your cart before creating an order.",
+        )
     subtotal = Decimal("0.00")
     order_items = []
     for item, variant, product, seller in rows:
@@ -428,6 +437,8 @@ async def add_outfit_item(outfit_id: UUID, payload: OutfitItemIn, user: CurrentU
     product = await db.scalar(select(Product).where(Product.id == payload.product_id, Product.is_active.is_(True)))
     if outfit is None:
         raise HTTPException(404, "Outfit not found")
+    if outfit.status != "draft":
+        raise HTTPException(409, "Only draft outfits can be changed")
     if product is None:
         raise HTTPException(404, "Product not found")
     if payload.variant_id and await db.scalar(select(ProductVariant.id).where(ProductVariant.id == payload.variant_id, ProductVariant.product_id == product.id)) is None:
@@ -446,6 +457,8 @@ async def publish_outfit(outfit_id: UUID, user: CurrentUser, db: AsyncSession = 
     outfit = await db.scalar(select(Outfit).where(Outfit.id == outfit_id, Outfit.creator_user_id == user.id).with_for_update())
     if outfit is None:
         raise HTTPException(404, "Outfit not found")
+    if outfit.status != "draft":
+        raise HTTPException(409, "Only draft outfits can be published")
     count = await db.scalar(select(func.count()).select_from(OutfitItem).where(OutfitItem.outfit_id == outfit.id))
     if not count:
         raise HTTPException(400, "Add at least one product before publishing")
@@ -464,10 +477,13 @@ async def community_feed(user: CurrentUser, db: AsyncSession = Depends(get_db_se
 @router.post("/community/posts", status_code=201)
 async def create_post(payload: PostIn, user: CurrentUser, db: AsyncSession = Depends(get_db_session)):
     if payload.outfit_id:
-        outfit = await db.scalar(select(Outfit).where(Outfit.id == payload.outfit_id,
-            (Outfit.creator_user_id == user.id) | ((Outfit.visibility == "public") & (Outfit.status == "published"))))
+        outfit = await db.scalar(select(Outfit).where(
+            Outfit.id == payload.outfit_id,
+            Outfit.visibility == "public",
+            Outfit.status == "published",
+        ))
         if outfit is None:
-            raise HTTPException(404, "Outfit not found")
+            raise HTTPException(404, "A community post can only reference a published public outfit")
     post = Post(author_user_id=user.id, caption=payload.caption, outfit_id=payload.outfit_id,
         status="published", published_at=datetime.now(UTC))
     db.add(post)
