@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header, BottomNav, Footer } from "./components";
-import { Home, Explore, CategoryPage } from "./pages";
+import { Home, Explore, CategoryPage, ProductDetails } from "./pages";
 import { AIStylist, Community, Profile, SmartFit, StyleStudio } from "./newPages";
 
 export default function App() {
@@ -23,6 +23,7 @@ export default function App() {
       <Route path="/" element={<Home favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/category/:category" element={<CategoryPage favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
+      <Route path="/product/:productId" element={<ProductDetails favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
       <Route path="/ai" element={<AIStylist onNotify={notify}/>}/>
