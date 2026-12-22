@@ -24,6 +24,7 @@ export default function App() {
       <Route path="/explore" element={<Explore query={query} setQuery={setQuery} favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag}/>}/>
       <Route path="/studio" element={<StyleStudio favorites={favorites} toggleFavorite={toggleFavorite} addToBag={addToBag} onNotify={notify}/>}/>
       <Route path="/smart-fit" element={<SmartFit onNotify={notify}/>}/>
+      <Route path="/ai" element={<SmartFit onNotify={notify}/>}/>
       <Route path="/community" element={<Community onNotify={notify}/>}/>
       <Route path="/profile" element={<Profile favorites={favorites} onNotify={notify}/>}/>
       <Route path="/lookbooks" element={<Community onNotify={notify}/>}/>
