@@ -147,7 +147,7 @@ The frontend CI install reported two npm dependency advisories (one moderate and
 
 - Generate and commit a reviewed `package-lock.json`.
 - Switch CI and local setup to `npm ci` once the lockfile is tracked.
-- Resolve the moderate/high advisories with compatible package updates, then make the security audit a blocking CI check.
+- Confirm the React Router 7 upgrade clears the reported advisories without breaking navigation; then make the security audit a blocking CI check.
 - Keep frontend dependency upgrades separate from feature changes so regressions are easy to isolate.
 
 ## Remaining audit risks / follow-up
