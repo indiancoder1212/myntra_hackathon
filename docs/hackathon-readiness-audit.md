@@ -110,6 +110,8 @@ Reviewed the account cart, wishlist, authentication client, checkout handoff, St
 3. **Follow actions were local-only for account-backed posts:** Community now calls the existing follow/unfollow endpoint for account-backed creator posts and loads the signed-in user's followed profiles.
 4. **Following feed compared display labels instead of account IDs:** the Following tab now filters server-backed posts using creator user IDs.
 5. **Comment count remained stale after adding a comment:** the UI now refreshes the comment list and updates the visible count after a successful comment.
+6. **Account feed persisted across logout:** account-backed posts and account interaction IDs are cleared/reloaded from local preview state when the user signs out.
+7. **Followed accounts without profile rows were omitted:** the following endpoint now outer-joins optional profile data so every followed active account remains visible.
 
 ### Dependency audit note
 
