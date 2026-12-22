@@ -11,7 +11,7 @@ Responsive React + Vite frontend for the AUDEGENCY hackathon project.
 - **Community** — creator feed, categories/tags, demo follow/like/save interactions, challenges and lookbooks.
 - **Profile** — style overview, stats, outfits, saved collections, wishlist and achievements.
 
-## Run locally
+## Run frontend locally
 
 ```bash
 npm install
@@ -20,7 +20,7 @@ npm run dev
 
 Build with `npm run build`.
 
-## Stack
+## Frontend stack
 
 React 18, Vite, React Router, Lucide React and responsive CSS.
 
@@ -39,8 +39,14 @@ src/
 PROJECT_DECISIONS.md
 ```
 
-See [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) for feature and monetization decisions captured for the project.
+See [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) for feature and monetization decisions.
 
 ## Integration notes
 
-All newly added community, profile, AI/fit and publishing interactions are frontend demos. Authentication, catalog API, persistent wishlist/bag, AI inference, creator payments, post uploads, comments and community data need backend integration. Demo product imagery is loaded from Unsplash and should be replaced with approved project assets before production.
+Community, profile, AI/fit and publishing interactions are currently frontend demos. Authentication, catalog APIs, persistent wishlist/bag, AI inference, creator payments, post uploads, comments and community data need backend integration. Demo product imagery currently uses Unsplash.
+
+## Backend (FastAPI + PostgreSQL)
+
+The backend foundation lives in [`backend/`](./backend/). It includes an async FastAPI application, PostgreSQL/SQLAlchemy session setup, Alembic migration configuration, health endpoints and tests.
+
+See [`backend/README.md`](./backend/README.md) for local setup, database startup, API documentation and quality checks. The frontend remains runnable independently with `npm install` and `npm run dev`.
