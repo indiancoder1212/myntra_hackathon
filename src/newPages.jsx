@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, Bookmark, Check, ChevronDown, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDown, ArrowRight, Bookmark, Check, Crown, Heart, Layers3, Link2, Plus, RotateCcw, Share2, ShoppingBag, Sparkles, WandSparkles, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ProductCard, SectionHeading } from "./components";
 import { lookbooks, products } from "./data";
 
 const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
-const slots = ["Tops", "Bottoms", "Footwear", "Accessories"];
 const sampleLooks = [
   { name: "Pink Weekend", ids: ["mango-blazer", "levis-denim", "puma-sneakers", "caprese-bag"], tag: "Casual" },
   { name: "Festive Edit", ids: ["libas-kurta", "only-trousers", "bata-loafers", "voyage-sunglasses"], tag: "Festive" },
@@ -124,7 +123,7 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
           {selectedProducts.length ? selectedProducts.map(product => <div className="selected-piece" key={product.id}><img src={product.image} alt={product.name}/><button onClick={() => removePiece(product.id)} aria-label={"Remove " + product.name}><X size={12}/></button></div>) : <div className="empty-piece">Your canvas is empty. Choose a category and add a piece.</div>}
         </div>
         <div className="summary-total"><span>Total Price</span><b>{money(total)}</b></div>
-        <div className="summary-actions"><span>Add to</span><div><button onClick={() => { selectedProducts.forEach(product => toggleFavorite(product.id)); onNotify("Outfit pieces updated in your wishlist"); }}><Heart size={15}/> Wishlist</button><button onClick={() => { selectedProducts.forEach(addToBag); }}><ShoppingBag size={15}/> Bag</button></div></div>
+        <div className="summary-actions"><span>Add to</span><div><button onClick={() => { selectedProducts.forEach(product => { if (!favorites.includes(product.id)) toggleFavorite(product.id); }); onNotify("Outfit pieces updated in your wishlist"); }}><Heart size={15}/> Wishlist</button><button onClick={() => { selectedProducts.forEach(addToBag); }}><ShoppingBag size={15}/> Bag</button></div></div>
         <div className="summary-share"><span>Share Your Look</span><div><button onClick={() => onNotify("Share link is available after account publishing")} aria-label="Copy link"><Link2 size={16}/></button><button onClick={() => onNotify("Social sharing will be connected with account integration")} aria-label="Instagram"><Share2 size={16}/></button><button onClick={saveDraft} aria-label="Save a copy"><Bookmark size={16}/></button></div></div>
         <div className="premium-mini"><Crown size={22}/><div><b>Go Premium</b><p>Unlock community-created outfits and more. Creators can earn a share when their looks are featured.</p><Link to="/profile">Explore benefits <ArrowRight size={13}/></Link></div></div>
         <p className="studio-disclaimer">Free preset looks are available to explore. Community-created looks require Premium access.</p>
@@ -139,12 +138,12 @@ export function StyleStudio({ favorites, toggleFavorite, addToBag, onNotify }) {
 }
 
 const communityPosts = [
-  {id:"post-1",creator:"stylewithriya",time:"2h ago",title:"Minimal vibes for a perfect day ✨",tags:"#OOTD #Minimal #Casual",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",likes:"12.4k",comments:245,kind:"Outfits"},
-  {id:"post-2",creator:"fashionbyaryan",time:"4h ago",title:"Classic never goes out of style 🔥",tags:"#MensFashion #Classic",image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85",likes:"8.9k",comments:180,kind:"Style Tips"},
-  {id:"post-3",creator:"divya.style",time:"5h ago",title:"Festive ready! 💕",tags:"#Ethnic #Festive",image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85",likes:"15.2k",comments:320,kind:"Outfits"},
-  {id:"post-4",creator:"aesthetic.rhea",time:"6h ago",title:"Summer in style ☀️",tags:"#Summer #Trendy",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85",likes:"7.1k",comments:120,kind:"Outfit Ideas"},
-  {id:"post-5",creator:"styleboxx",time:"1d ago",title:"My go-to look this season",tags:"#Lookbook #OutfitIdeas",image:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",likes:"22.7k",comments:499,kind:"Lookbooks"},
-  {id:"post-6",creator:"krisha.fits",time:"1d ago",title:"Business casual, but make it chic",tags:"#OfficeWear #StyleTips",image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=700&q=85",likes:"11.3k",comments:276,kind:"Style Tips"}
+  {id:"post-1",creator:"stylewithriya",time:"2h ago",title:"Minimal vibes for a perfect day ✨",tags:"#OOTD #Minimal #Casual",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",likes:"12.4k",comments:245,kind:"Outfits",occasion:"Casual"},
+  {id:"post-2",creator:"fashionbyaryan",time:"4h ago",title:"Classic never goes out of style 🔥",tags:"#MensFashion #Classic",image:"https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85",likes:"8.9k",comments:180,kind:"Style Tips",occasion:"Office"},
+  {id:"post-3",creator:"divya.style",time:"5h ago",title:"Festive ready! 💕",tags:"#Ethnic #Festive",image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85",likes:"15.2k",comments:320,kind:"Outfits",occasion:"Ethnic"},
+  {id:"post-4",creator:"aesthetic.rhea",time:"6h ago",title:"Summer in style ☀️",tags:"#Summer #Trendy",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85",likes:"7.1k",comments:120,kind:"Outfit Ideas",occasion:"Casual"},
+  {id:"post-5",creator:"styleboxx",time:"1d ago",title:"My go-to look this season",tags:"#Lookbook #OutfitIdeas",image:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=85",likes:"22.7k",comments:499,kind:"Lookbooks",occasion:"Casual"},
+  {id:"post-6",creator:"krisha.fits",time:"1d ago",title:"Business casual, but make it chic",tags:"#OfficeWear #StyleTips",image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=700&q=85",likes:"11.3k",comments:276,kind:"Style Tips",occasion:"Office"}
 ];
 const creators = [
   {name:"stylewithriya",followers:"245k",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"},
@@ -162,7 +161,7 @@ export function Community({ onNotify }) {
   const [saved, setSaved] = useState([]);
   const [following, setFollowing] = useState([]);
   const [search, setSearch] = useState("");
-  const visiblePosts = communityPosts.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
+  const visiblePosts = communityPosts.filter(post => (activeTab === "For You" || activeTab === "Trending" || activeTab === "Following" || post.kind === activeTab || (activeTab === "Challenges" && post.kind === "Outfit Ideas")) && (category === "All Posts" || post.kind === category) && (occasion === "All" || post.occasion === occasion) && (activeTab !== "Following" || following.includes(post.creator)) && (!search || (post.title + post.creator + post.tags).toLowerCase().includes(search.toLowerCase())));
   const toggle = (setter, id) => setter(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
 
   return <div className="content new-page community-page">
