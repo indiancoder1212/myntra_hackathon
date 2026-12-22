@@ -34,3 +34,7 @@ Use shared components and tokens for the brand logo, desktop header, mobile navi
 - Profile values and social metrics are sample/demo content; profile persistence and account services are not connected.
 - Smart Fit uses a demo catalog matching flow; no live AI inference or brand-specific size recommendation guarantee is implemented.
 - Product catalog, wishlist, bag and search are not yet connected to a production backend.
+
+## Reference image note
+
+The uploaded `ai.webp` and `style_studio.webp` references show the same Style Studio screen. No separate AI screen image was provided. The dedicated Smart Fit / AI Advisor page is therefore based on the previously agreed Smart Size & Fit Advisor feature and should be refined when a distinct AI-page reference is supplied.
