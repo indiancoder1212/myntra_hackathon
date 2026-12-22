@@ -1,6 +1,6 @@
 import { useMemo,useState } from "react";
 import { Link,useNavigate,useSearchParams,useParams } from "react-router-dom";
-import { ArrowRight,ChevronLeft,ChevronRight,Filter,Grid2X2,LayoutList,SlidersHorizontal,X } from "lucide-react";
+import { ArrowRight,ChevronLeft,ChevronRight,Filter,Grid2X2,LayoutList,SlidersHorizontal,X,Heart,Star,ShoppingBag,Truck,RefreshCw,ShieldCheck,Plus,Minus,Ruler } from "lucide-react";
 import { Benefits,ProductCard,Promo,SectionHeading } from "./components";
 import {categories,lookbooks,occasions,products} from "./data";
 
@@ -81,5 +81,35 @@ export function Explore({query,setQuery,favorites,toggleFavorite,addToBag}){
    <section className="section lookbook-lower"><SectionHeading title="Curated Lookbooks" subtitle="Outfit ideas for every occasion." action="View All" onAction={()=>setShowLooks(true)}/><div className="lookbooks">{lookbooks.map(l=><button key={l.title} className="lookbook" onClick={()=>{setOccasions([l.occasion]);window.scrollTo({top:0,behavior:"smooth"});}}><img src={l.image} alt=""/><span><b>{l.title}</b><small>{l.subtitle}</small></span><i><ArrowRight size={16}/></i></button>)}</div></section>
   </>}
   {drawer&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false);}}><aside className="drawer" role="dialog" aria-modal="true"><div className="drawer-head"><h2>Filters</h2><button onClick={()=>setDrawer(false)} aria-label="Close"><X/></button></div><div className="drawer-body">{filters}</div><button className="button dark apply" onClick={()=>setDrawer(false)}>Show {filtered.length} styles</button></aside></div>}
+ </div>;
+}
+
+export function ProductDetails({favorites,toggleFavorite,addToBag,onNotify}) {
+ const {productId}=useParams(); const navigate=useNavigate();
+ const product=products.find(p=>p.id===productId);
+ const [size,setSize]=useState(product?.sizes?.includes("M")?"M":product?.sizes?.[0]||"");
+ const [color,setColor]=useState("Blue"),[quantity,setQuantity]=useState(1),[activeImage,setActiveImage]=useState(0),[tab,setTab]=useState("Product Details");
+ if(!product)return <div className="content empty"><h3>Product not found</h3><button className="button dark" onClick={()=>navigate("/explore")}>Back to Explore</button></div>;
+ const related=products.filter(p=>p.id!==product.id&&(p.category===product.category||p.occasion.some(o=>product.occasion.includes(o)))).slice(0,3);
+ const gallery=[product.image,product.image,product.image,product.image];
+ const money=n=>"₹"+n.toLocaleString("en-IN"),discount=Math.round((1-product.price/product.mrp)*100);
+ const add=()=>{for(let i=0;i<quantity;i++)addToBag(product);};
+ return <div className="content product-detail-page">
+  <div className="product-breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/explore">{product.occasion[0]} Wear</Link><span>›</span><b>{product.brand} {product.name}</b></div>
+  <div className="product-detail-layout">
+   <section className="product-gallery"><div className="product-thumbnails">{gallery.map((src,i)=><button key={i} className={activeImage===i?"active":""} onClick={()=>setActiveImage(i)}><img src={src} alt={product.name+" view "+(i+1)}/></button>)}</div><div className="product-main-image"><img src={gallery[activeImage]} alt={product.name}/><button className={"detail-heart"+(favorites.includes(product.id)?" liked":"")} onClick={()=>toggleFavorite(product.id)}><Heart fill={favorites.includes(product.id)?"currentColor":"none"}/></button><span className="image-count">{activeImage+1}/4</span><button className="gallery-prev" onClick={()=>setActiveImage((activeImage+3)%4)}><ChevronLeft/></button><button className="gallery-next" onClick={()=>setActiveImage((activeImage+1)%4)}><ChevronRight/></button></div></section>
+   <section className="product-purchase"><div className="product-heading">{product.badge&&<span className="detail-badge">{product.badge==="Bestseller"?"Bestseller":product.badge}</span>}<h1>{product.brand}</h1><p>{product.name}</p><div className="detail-rating"><span><Star fill="currentColor"/> {product.rating}</span><span>({product.reviews} Reviews)</span><i/><span>Popular choice</span></div></div>
+    <div className="detail-price"><strong>{money(product.price)}</strong><del>{money(product.mrp)}</del><b>{discount}% OFF</b></div><small className="tax-note">Inclusive of all taxes</small>
+    <div className="detail-option"><b>Color: <span>{color}</span></b><div className="color-options">{["Blue","Black","Grey","Green","Beige"].map((c,i)=><button key={c} title={c} className={color===c?"selected":""} style={{background:["#263d70","#171717","#c9c9c9","#356447","#e5d2b8"][i]}} onClick={()=>setColor(c)}/>)}</div></div>
+    <div className="detail-option"><div className="size-heading"><b>Size: <span>{size||"Select size"}</span></b><button onClick={()=>setTab("Size & Fit")}><Ruler/> Size Guide</button></div><div className="detail-sizes">{product.sizes.map(s=><button key={s} className={size===s?"selected":""} onClick={()=>setSize(s)}>{s}</button>)}</div></div>
+    <Link className="fit-advisor-callout" to="/smart-fit"><Ruler/><span><b>Smart Size & Fit Advisor</b><small>Get your right size with AI-based fit recommendation.</small></span><ArrowRight/></Link>
+    <div className="quantity-row"><b>Quantity:</b><div><button onClick={()=>setQuantity(q=>Math.max(1,q-1))}><Minus/></button><b>{quantity}</b><button onClick={()=>setQuantity(q=>Math.min(10,q+1))}><Plus/></button></div></div>
+    <div className="purchase-actions"><button className="add-cart" onClick={add}><ShoppingBag/> Add to Cart</button><button className="buy-now" onClick={()=>{add();onNotify("Added to bag. Checkout is coming soon.");}}>ϟ Buy Now</button></div>
+    <div className="product-promises"><div><Truck/><b>Free Delivery</b><small>On orders above ₹999</small></div><div><RefreshCw/><b>Easy Returns</b><small>Within 7 days</small></div><div><ShieldCheck/><b>Secure Payment</b><small>100% Safe & Secure</small></div></div>
+    <aside className="complete-look"><h3>Complete the Look</h3><p>Pair it with these styles</p>{related.map(p=><Link to={"/product/"+p.id} className="complete-look-item" key={p.id}><img src={p.image} alt={p.name}/><span><b>{p.brand}</b><small>{p.name}</small><strong>{money(p.price)}</strong></span><i><Plus/></i></Link>)}<Link className="mix-match-link" to="/studio"><b>▱ Mix & Match</b><span>Create a complete outfit with this piece.</span><ArrowRight/></Link></aside>
+   </section>
+  </div>
+  <div className="product-info-tabs">{["Product Details","Size & Fit","Reviews ("+product.reviews+")","FAQs"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
+  <section className="product-lower-grid"><article className="detail-panel"><h3>{tab==="Product Details"?"Product Description":tab}</h3><p>{tab==="Product Details"?product.name+" by "+product.brand+", a versatile addition to your wardrobe. Designed for "+product.occasion.join(" and ").toLowerCase()+" occasions.":tab==="Size & Fit"?"Available sizes: "+product.sizes.join(", ")+". Visit Smart Fit Advisor for a guided recommendation.":tab.startsWith("Reviews")?product.rating+"/5 average rating from "+product.reviews+" reviews.":"Delivery, returns and product-care information will appear here."}</p><div className="detail-specs"><span>Category: {product.category}</span><span>Brand: {product.brand}</span><span>Department: {product.department}</span><span>Occasion: {product.occasion.join(", ")}</span></div></article><article className="detail-panel fit-summary"><h3>Size & Fit</h3><p>Find your best fit with a little help.</p><Link to="/smart-fit" className="fit-summary-link"><Ruler/><span><b>Smart Fit Advisor</b><small>Get a size recommendation</small></span><ArrowRight/></Link></article><article className="detail-related"><SectionHeading title="You May Also Like" action="View All" onAction={()=>navigate("/explore")}/><div className="related-products">{related.map(p=><ProductCard key={p.id} product={p} favorite={favorites.includes(p.id)} onFavorite={toggleFavorite} onAdd={addToBag} compact/>)}</div></article></section>
  </div>;
 }
